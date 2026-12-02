@@ -6,9 +6,9 @@ import { Layer, Source } from "react-map-gl/maplibre"
 
 import type { VisualLayerData } from "@/hooks/use-visual-layer-data"
 import {
-  BASEMAP_LABELS_LAYER_ID,
   BASEMAP_TEXT_FONT,
   RAIL_UNDERLAY_SLOT_ID,
+  RIVER_SERVICES_SLOT_ID,
   STATION_OVERLAY_SLOT_ID,
   TRANSIT_OVERLAY_SLOT_ID,
 } from "@/lib/map/config"
@@ -156,7 +156,7 @@ const TransitStationLayers = ({
       <Layer
         id={`${idPrefix}-stations-circle`}
         type="circle"
-        beforeId={BASEMAP_LABELS_LAYER_ID}
+        beforeId={RIVER_SERVICES_SLOT_ID}
         minzoom={10}
         layout={{ visibility: layerVisibility(visible) }}
         paint={{
@@ -181,7 +181,7 @@ const TransitStationLayers = ({
       <Layer
         id={`${idPrefix}-stations-label`}
         type="symbol"
-        beforeId={BASEMAP_LABELS_LAYER_ID}
+        beforeId={RIVER_SERVICES_SLOT_ID}
         minzoom={12}
         layout={{
           visibility: layerVisibility(visible),

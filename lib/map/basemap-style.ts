@@ -20,6 +20,13 @@ export const TRANSIT_OVERLAY_SLOT_ID = "transit-overlay-slot"
 /** Insert transit lines before this id so station dots paint above the tracks. */
 export const STATION_OVERLAY_SLOT_ID = "station-overlay-slot"
 
+/**
+ * Top of the stack, under labels: river-bus lines and piers go before this id.
+ * Layer order, bottom to top: water fill, bridges (both basemap), noise,
+ * TfL lines, stations, river lines and piers, labels.
+ */
+export const RIVER_SERVICES_SLOT_ID = "river-services-slot"
+
 /** Insert noise/POI layers before this id so labels stay on top. */
 export const BASEMAP_LABELS_LAYER_ID = "basemap-labels"
 
@@ -105,6 +112,7 @@ const insertOverlaySlots = (style: StyleSpecification) => {
     slotLayer(NOISE_OVERLAY_SLOT_ID),
     slotLayer(TRANSIT_OVERLAY_SLOT_ID),
     slotLayer(STATION_OVERLAY_SLOT_ID),
+    slotLayer(RIVER_SERVICES_SLOT_ID),
     slotLayer(BASEMAP_LABELS_LAYER_ID),
     ...labels,
   ]

@@ -111,6 +111,19 @@ export const OSM_TUBE_GEOMETRY_CREDIT: DataCredit = {
     "London Underground route relations — dense track-following polylines.",
 }
 
+export const OSM_THAMES_RIVER_LANES_CREDIT: DataCredit = {
+  id: "osm-thames-river-lanes",
+  title: "OpenStreetMap Thames river lanes (RB1 track)",
+  provider: "OpenStreetMap contributors, via tfl-components",
+  licence: "ODbL 1.0",
+  licenceUrl: "https://opendatacommons.org/licenses/odbl/1-0/",
+  datasetUrl: "https://www.openstreetmap.org/copyright",
+  version: "tfl-components a00e629",
+  attribution: "© OpenStreetMap contributors · Thames river lanes · ODbL",
+  notes:
+    "Lanes at 1/3, 1/2 and 2/3 of the bank-to-bank width; RB1 pier order from TfL (tfl-ts).",
+}
+
 export const OSM_OVERGROUND_GEOMETRY_CREDIT: DataCredit = {
   id: "osm-overground-geometry",
   title: "OpenStreetMap Overground route geometry",
@@ -184,6 +197,7 @@ export const VISUAL_DATA_CREDITS: DataCredit[] = [
   OSM_TUBE_GEOMETRY_CREDIT,
   OSM_OVERGROUND_GEOMETRY_CREDIT,
   OSM_ELIZABETH_GEOMETRY_CREDIT,
+  OSM_THAMES_RIVER_LANES_CREDIT,
   TFL_GEOMETRY_CREDIT,
   OSM_GREEN_SPACES_CREDIT,
 ]
@@ -198,6 +212,7 @@ export const MAP_DATA_CREDITS: DataCredit[] = [
   OSM_TUBE_GEOMETRY_CREDIT,
   OSM_OVERGROUND_GEOMETRY_CREDIT,
   OSM_ELIZABETH_GEOMETRY_CREDIT,
+  OSM_THAMES_RIVER_LANES_CREDIT,
   TFL_GEOMETRY_CREDIT,
   DATA_SOURCES_PAGE_CREDIT,
 ]

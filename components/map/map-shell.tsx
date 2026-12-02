@@ -45,6 +45,7 @@ import {
   type MapSearchBarHandle,
   type MapSearchSelection,
 } from "@/components/map/map-search-bar"
+import { RiverServicesLayers } from "@/components/map/river-services-layers"
 import { MapCompassControl } from "@/components/map/map-compass-control"
 import { MapHelpControl } from "@/components/map/map-help-control"
 import { MapLayerHelpSheet } from "@/components/map/map-layer-help-sheet"
@@ -1224,6 +1225,7 @@ export const MapShell = () => {
                 data={visualLayerData}
                 theme={mapTheme}
               />
+              <RiverServicesLayers theme={mapTheme} />
               {selectedLocation ? (
                 <Marker
                   longitude={selectedLocation.longitude}
