@@ -160,20 +160,32 @@ const TransitStationLayers = ({
         minzoom={10}
         layout={{ visibility: layerVisibility(visible) }}
         paint={{
+          // tfl-components station mark: light = white disc, black ring;
+          // dark = black disc, white ring (TfL Go). Ring grows with the disc.
           "circle-radius": [
             "interpolate",
             ["linear"],
             ["zoom"],
             10,
-            2.5,
+            3,
             14,
-            4,
+            4.5,
             16,
-            5,
+            6,
           ],
-          "circle-color": "#ffffff",
-          "circle-stroke-color": "#111827",
-          "circle-stroke-width": 1.4,
+          "circle-color": theme === "dark" ? "#000000" : "#ffffff",
+          "circle-stroke-color": theme === "dark" ? "#ffffff" : "#000000",
+          "circle-stroke-width": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            10,
+            1.2,
+            14,
+            1.6,
+            16,
+            2,
+          ],
           "circle-opacity": 1,
           "circle-pitch-alignment": "map",
         }}
