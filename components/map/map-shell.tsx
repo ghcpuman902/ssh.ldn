@@ -1433,7 +1433,9 @@ export const MapShell = () => {
               />
             </div>
 
-            <div className="pointer-events-none absolute inset-x-4 bottom-0 z-20 flex h-4 items-center md:inset-x-5 md:h-5">
+            <div
+              className="map-credits-backdrop pointer-events-none absolute inset-x-4 bottom-0 z-20 flex h-4 items-center md:inset-x-5 md:h-5"
+            >
               <MapDataCredits />
             </div>
           </div>
