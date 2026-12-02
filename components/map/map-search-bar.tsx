@@ -139,9 +139,12 @@ export const MapSearchBar = forwardRef<MapSearchBarHandle, MapSearchBarProps>(
     sessionTokenRef.current = null
   }, [])
 
+  const requestIdRef = useRef(0)
+
   const fetchSuggestions = useCallback(
     async (value: string) => {
       const trimmed = value.trim()
+      const requestId = ++requestIdRef.current
 
       if (!placesAvailable) {
         setSuggestions(
@@ -165,6 +168,8 @@ export const MapSearchBar = forwardRef<MapSearchBarHandle, MapSearchBarProps>(
           input: trimmed,
           sessionToken,
         })
+        // A slower, older answer must not replace a newer one.
+        if (requestId !== requestIdRef.current) return
 
         setSuggestions(
           mergeSearchSuggestions(
@@ -174,9 +179,9 @@ export const MapSearchBar = forwardRef<MapSearchBarHandle, MapSearchBarProps>(
         )
         setActiveIndex(-1)
       } catch {
-        setSuggestions([])
+        if (requestId === requestIdRef.current) setSuggestions([])
       } finally {
-        setIsLoadingSuggestions(false)
+        if (requestId === requestIdRef.current) setIsLoadingSuggestions(false)
       }
     },
     [ensureSessionToken, placesAvailable, refreshRecentSearches]
@@ -189,7 +194,7 @@ export const MapSearchBar = forwardRef<MapSearchBarHandle, MapSearchBarProps>(
   useEffect(() => {
     if (!expanded) return
 
-    const debounceMs = query.trim().length >= 2 ? 400 : 0
+    const debounceMs = query.trim().length >= 2 ? 220 : 0
     const timeoutId = window.setTimeout(() => {
       void fetchSuggestions(query)
     }, debounceMs)
@@ -485,7 +490,7 @@ export const MapSearchBar = forwardRef<MapSearchBarHandle, MapSearchBarProps>(
             }}
             className="flex size-11 shrink-0 items-center justify-center text-foreground transition-colors hover:bg-muted/60 disabled:opacity-60"
           >
-            {isSearching ? (
+            {isSearching || (isLoadingSuggestions && visibleSuggestions.length > 0) ? (
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
             ) : (
               <Search className="size-4" aria-hidden="true" />
@@ -506,6 +511,10 @@ export const MapSearchBar = forwardRef<MapSearchBarHandle, MapSearchBarProps>(
               id={`${listboxId}-input`}
               type="text"
               autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              enterKeyHint="search"
               role="combobox"
               aria-autocomplete="list"
               aria-expanded={listVisible}
@@ -567,10 +576,10 @@ export const MapSearchBar = forwardRef<MapSearchBarHandle, MapSearchBarProps>(
                   event.preventDefault()
                   handleSelectFromMapClick()
                 }}
-                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-foreground/5"
+                className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[15px] font-medium text-foreground transition-colors hover:bg-foreground/5"
               >
                 <Crosshair
-                  className="size-3.5 shrink-0 text-primary"
+                  className="size-4 shrink-0 text-primary"
                   aria-hidden="true"
                 />
                 Select from map
@@ -586,10 +595,10 @@ export const MapSearchBar = forwardRef<MapSearchBarHandle, MapSearchBarProps>(
                   event.preventDefault()
                   handleUseCurrentLocationClick()
                 }}
-                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-foreground/5"
+                className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[15px] font-medium text-foreground transition-colors hover:bg-foreground/5"
               >
                 <LocateFixed
-                  className="size-3.5 shrink-0 text-primary"
+                  className="size-4 shrink-0 text-primary"
                   aria-hidden="true"
                 />
                 Current location
@@ -605,10 +614,10 @@ export const MapSearchBar = forwardRef<MapSearchBarHandle, MapSearchBarProps>(
                   event.preventDefault()
                   handleUseMapCenterClick()
                 }}
-                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-foreground/5"
+                className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[15px] font-medium text-foreground transition-colors hover:bg-foreground/5"
               >
                 <Focus
-                  className="size-3.5 shrink-0 text-primary"
+                  className="size-4 shrink-0 text-primary"
                   aria-hidden="true"
                 />
                 Map center
@@ -617,21 +626,18 @@ export const MapSearchBar = forwardRef<MapSearchBarHandle, MapSearchBarProps>(
           ) : null}
 
           {showRecentWhenIdle ? (
-            <li className="px-3 py-1.5 text-xs font-medium text-muted-foreground">
+            <li className="px-3 pb-1 pt-2 text-xs font-medium text-muted-foreground">
               Recent searches
             </li>
           ) : null}
 
-          {isLoadingSuggestions ? (
-            <li className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground">
-              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-              Searching locations…
-            </li>
-          ) : null}
-
-          {!placesAvailable && query.trim().length >= 2 && !isLoadingSuggestions ? (
-            <li className="px-3 py-2 text-sm text-muted-foreground">
-              Google Places is not configured. Set NEXT_PUBLIC_GOOGLE_API.
+          {isLoadingSuggestions && visibleSuggestions.length === 0 ? (
+            <li
+              className="flex min-h-11 items-center px-3 text-muted-foreground"
+              role="status"
+              aria-label="Searching locations"
+            >
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
             </li>
           ) : null}
 
@@ -648,7 +654,7 @@ export const MapSearchBar = forwardRef<MapSearchBarHandle, MapSearchBarProps>(
                   handleSelectSuggestion(suggestion)
                 }}
                 className={cn(
-                  "flex w-full items-start gap-2 rounded-xl px-3 py-2 text-left text-sm transition-colors",
+                  "flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[15px] transition-colors",
                   activeIndex === index
                     ? "bg-foreground/8 text-foreground"
                     : "text-foreground hover:bg-foreground/5"
@@ -656,12 +662,12 @@ export const MapSearchBar = forwardRef<MapSearchBarHandle, MapSearchBarProps>(
               >
                 {suggestion.source === "recent" ? (
                   <Clock3
-                    className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+                    className="size-4 shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />
                 ) : (
                   <MapPin
-                    className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+                    className="size-4 shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />
                 )}
