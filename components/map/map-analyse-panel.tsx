@@ -1,5 +1,6 @@
 "use client"
 
+import { ScrollStrip } from "@/components/ui/scroll-strip"
 import { Fragment, useEffect, useRef, type ElementType, type RefObject } from "react"
 
 import { useRevealProgress } from "@/hooks/use-reveal-progress"
@@ -1070,9 +1071,10 @@ export const AnalyseBody = ({
               <p className="text-xs font-medium text-muted-foreground">
                 Nearby noisy venues · within {NOISY_POI_SEARCH_RADIUS_METERS}m
               </p>
-              <div
-                ref={noisyPoiScrollerRef}
-                className="-mx-4 flex gap-2.5 overflow-x-auto overscroll-x-contain px-4 pb-1 snap-x snap-mandatory scrollbar-none"
+              <ScrollStrip
+                scrollerRef={noisyPoiScrollerRef}
+                wrapperClassName="-mx-4"
+                className="flex gap-2.5 overflow-x-auto overscroll-x-contain px-4 pb-1 snap-x snap-mandatory scrollbar-none"
               >
                 {state.noisyPois.data.map((poi, index) => (
                   <NoisyPoiCard
@@ -1084,7 +1086,7 @@ export const AnalyseBody = ({
                     onFocus={(focusedPoi) => onNoisyPoiFocus?.(focusedPoi)}
                   />
                 ))}
-              </div>
+              </ScrollStrip>
               {focusedNoisyPoiId
                 ? (() => {
                     const focusedPoi = state.noisyPois.data.find(

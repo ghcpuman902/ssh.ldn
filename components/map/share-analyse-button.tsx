@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
+import { Share } from "lucide-react"
 import { toast } from "sonner"
 
 import {
@@ -77,8 +78,9 @@ export const ShareAnalyseButton = ({
       onClick={() => {
         void handleShare()
       }}
-      className="flex h-11 w-full touch-manipulation items-center justify-center rounded-2xl border border-border/60 text-sm font-medium text-foreground transition-colors hover:bg-muted/60"
+      className="flex h-12 w-full touch-manipulation items-center justify-center gap-2 rounded-2xl bg-foreground text-[15px] font-semibold text-background shadow-sm transition-colors hover:bg-foreground/90 active:bg-foreground/80"
     >
+      <Share className="size-[18px]" aria-hidden />
       Share
     </button>
   )
