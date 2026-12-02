@@ -5,6 +5,7 @@ import {
   buildMesh,
   cellBoxFor,
   chunksForCellBox,
+  fitGridLevel,
   gridChunkUrl,
   gridLevelFor,
   gridMercatorBox,
@@ -14,6 +15,7 @@ import {
   meshZoomForLevel,
   pixelMetersAt,
   translateMat4,
+  type CellBox,
   type GridIndex,
   type MeshCorner,
   type MeshRange,
@@ -404,17 +406,18 @@ export class NoiseGridGlLayer implements CustomLayerInterface {
   }
 
   /** Decide what the view needs; start and abort fetches. */
-  private plan(map: MapLibreMap, level: number, points: { lng: number; lat: number }[]) {
+  private plan(map: MapLibreMap, level: number, box: CellBox) {
     const grid = this.grid!
     const layer = this.state.layer
     const maxLevel = Math.max(...Object.keys(grid.levels).map(Number))
-    const box = cellBoxFor(points, grid, wgs84ToBng)
     const capacity = this.g!.capacity
-    const keys = chunksForCellBox(box, level, grid, 1).map((id) => `${layer}/${level}/${id}`)
-    // Always keep the coarsest level as a floor under everything else.
+    // The coarsest level is a floor under everything else, so it goes first:
+    // if the list is ever cut to the atlas size, the floor is never what goes.
+    const keys: string[] = []
     if (level !== maxLevel) {
       for (const id of chunksForCellBox(box, maxLevel, grid, 0)) keys.push(`${layer}/${maxLevel}/${id}`)
     }
+    for (const id of chunksForCellBox(box, level, grid, 1)) keys.push(`${layer}/${level}/${id}`)
     const wanted = keys.filter((k) => this.isPresent(k)).slice(0, capacity)
     this.wanted = wanted
     const wantedSet = new Set(wanted)
@@ -618,10 +621,18 @@ export class NoiseGridGlLayer implements CustomLayerInterface {
     const grid = this.grid
     const maxLevel = Math.max(...Object.keys(grid.levels).map(Number))
     const centre = map.getCenter()
-    const level = gridLevelFor(pixelMetersAt(map.getZoom(), centre.lat), maxLevel)
     const points = this.viewPoints(map)
+    const box = cellBoxFor(points, grid, wgs84ToBng)
+    // Zoom picks the level; the atlas size can force a coarser one so the whole
+    // view always fits (fitGridLevel), instead of dropping the far chunks.
+    const level = fitGridLevel(
+      box,
+      gridLevelFor(pixelMetersAt(map.getZoom(), centre.lat), maxLevel),
+      grid,
+      this.g.capacity
+    )
 
-    this.plan(map, level, points)
+    this.plan(map, level, box)
     for (const key of this.wanted) if (this.resident.has(key)) this.lastUsed.set(key, this.frame)
     this.upload(g)
     this.updateIndex(g)

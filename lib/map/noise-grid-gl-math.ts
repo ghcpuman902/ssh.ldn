@@ -384,6 +384,32 @@ export const chunksForCellBox = (box: CellBox, level: number, grid: GridGeometry
   return out.sort((a, b) => a.d - b.d).map((c) => c.id)
 }
 
+/**
+ * The finest level (from `level` up) whose chunks for this view, with a one
+ * chunk margin, plus the coarsest-level floor, fit in `capacity` atlas slots.
+ *
+ * Why: the zoom rule alone can ask for more chunks than the atlas holds (a big
+ * screen zoomed out to London at level 1 is 168 chunks; the atlas caps at 128).
+ * The old code then cut the list nearest-first, so the farthest chunks, the
+ * outer ring of the bake, never loaded, and the hole moved with the view.
+ * A coarser level covers the same ground in fewer chunks, so nothing is lost
+ * but detail that the screen could not show anyway.
+ */
+export const fitGridLevel = (
+  box: CellBox,
+  level: number,
+  grid: GridGeometry,
+  capacity: number,
+  margin = 1
+) => {
+  const maxLevel = Math.max(...Object.keys(grid.levels).map(Number))
+  const floor = level >= maxLevel ? 0 : chunksForCellBox(box, maxLevel, grid, 0).length
+  for (let l = level; l < maxLevel; l++) {
+    if (chunksForCellBox(box, l, grid, margin).length + floor <= capacity) return l
+  }
+  return Math.max(level, maxLevel)
+}
+
 // ---------------------------------------------------------------------------
 // Files and matrices.
 
