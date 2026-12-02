@@ -611,31 +611,19 @@
 }
 
 /* ── Compass (left control stack, above locate) ───────────────────────
-   44 px target on every pointer. Same frosted capsule as the zoom stack. */
+   Same capsule as the zoom and locate buttons: it carries the
+   maplibregl-ctrl-group class, so size, border, frost and hover come from
+   the shared rules above (29 px button). Only the dial is its own. Tilt shows
+   in the dial: it leans back with the pitch. */
 .maplibregl-map .maplibregl-ctrl-bottom-left .map-compass {
   float: none;
   margin: 0 0 6px 10px;
-  width: 44px;
-  height: 44px;
-  border-radius: 9999px;
-  border: 0;
-  background-color: color-mix(in oklch, var(--background) 62%, transparent);
-  -webkit-backdrop-filter: blur(32px) saturate(1.6);
-  backdrop-filter: blur(32px) saturate(1.6);
-  box-shadow: inset 0 0 0 0.5px
-    color-mix(in oklch, var(--border) 32%, transparent);
   pointer-events: auto;
 }
 
-.map-compass-button {
-  position: relative;
+.maplibregl-map .maplibregl-ctrl-group button.map-compass-button {
   display: block;
-  width: 100%;
-  height: 100%;
   padding: 0;
-  border: 0;
-  border-radius: 9999px;
-  background: transparent;
   color: var(--foreground);
   cursor: pointer;
   touch-action: manipulation;
@@ -644,9 +632,9 @@
 
 .map-compass-dial {
   position: absolute;
-  inset: 3px;
+  inset: 4px;
+  z-index: 1;
   display: block;
-  transform-style: preserve-3d;
   transition: transform 120ms linear;
 }
 
@@ -665,47 +653,13 @@
   fill: color-mix(in oklch, var(--foreground) 45%, transparent);
 }
 
-.map-compass-tilt {
-  position: absolute;
-  right: -2px;
-  bottom: -2px;
-  min-width: 22px;
-  padding: 1px 4px;
-  border-radius: 9999px;
-  background-color: var(--foreground);
-  color: var(--background);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 14px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  opacity: 0;
-  transform: scale(0.8);
-  transition:
-    opacity 150ms ease-out,
-    transform 150ms ease-out;
-  pointer-events: none;
-}
-
-.map-compass-tilt[data-visible="true"] {
-  opacity: 1;
-  transform: scale(1);
-}
-
 .map-compass[data-state="idle"] .map-compass-button {
   cursor: default;
   opacity: 0.75;
 }
 
-@media (hover: hover) {
-  .map-compass[data-state]:not([data-state="idle"]) .map-compass-button:hover {
-    background-color: color-mix(in oklch, var(--foreground) 8%, transparent);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .map-compass-dial,
-  .map-compass-tilt {
+  .map-compass-dial {
     transition: none;
   }
 }

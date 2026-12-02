@@ -4,7 +4,6 @@ import type { ControlPosition, IControl, Map as MapLibreMap } from "maplibre-gl"
 import { useControl } from "react-map-gl/maplibre"
 
 import {
-  COMPASS_FLAT_EPSILON as FLAT_EPSILON,
   COMPASS_TAP_EASE_MS as TAP_EASE_MS,
   compassTapTarget,
 } from "@/lib/map/compass-tap"
@@ -32,7 +31,7 @@ const buildDial = () => {
 
 /**
  * Compass button for the left control stack. The needle follows the bearing,
- * the dial leans back with the pitch, and a tilt badge shows the angle. One
+ * the dial leans back with the pitch (no badge, so the button keeps the size of its neighbours). One
  * tap points north; a second tap (already north) removes the tilt.
  */
 class CompassControl implements IControl {
@@ -44,7 +43,7 @@ class CompassControl implements IControl {
   onAdd(map: MapLibreMap) {
     this.map = map
     const container = document.createElement("div")
-    container.className = "maplibregl-ctrl map-compass"
+    container.className = "maplibregl-ctrl maplibregl-ctrl-group map-compass"
 
     const button = document.createElement("button")
     button.type = "button"
@@ -55,11 +54,7 @@ class CompassControl implements IControl {
     const { svg, needle } = buildDial()
     dial.append(svg)
 
-    const badge = document.createElement("span")
-    badge.className = "map-compass-tilt"
-    badge.setAttribute("aria-hidden", "true")
-
-    button.append(dial, badge)
+    button.append(dial)
     container.append(button)
     this.container = container
 
@@ -69,9 +64,7 @@ class CompassControl implements IControl {
       const pitch = map.getPitch()
       needle.style.transform = `rotate(${-bearing}deg)`
       needle.style.transformOrigin = "20px 20px"
-      dial.style.transform = `perspective(120px) rotateX(${Math.min(pitch, 60)}deg)`
-      badge.textContent = pitch > FLAT_EPSILON ? `${Math.round(pitch)}°` : ""
-      badge.dataset.visible = pitch > FLAT_EPSILON ? "true" : "false"
+      dial.style.transform = `perspective(60px) rotateX(${Math.min(pitch, 60)}deg)`
       const next = compassTapTarget(bearing, pitch)
       container.dataset.state = next?.action ?? "idle"
       button.setAttribute(
