@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { Beer, Car, Crosshair, Plane, TrainFront, Volume2, VolumeX } from "lucide-react"
 
@@ -39,8 +39,7 @@ type PointApiBody = {
   >
 }
 
-const MENU_WIDTH = 236
-const MENU_HEIGHT = 168
+const MENU_WIDTH = 196
 const EDGE = 8
 /** A touch release right after opening must not hit an item. */
 const ARM_MS = 350
@@ -109,9 +108,9 @@ const MenuItem = ({
     type="button"
     role="menuitem"
     onClick={onClick}
-    className="flex h-11 w-full touch-manipulation items-center gap-2.5 rounded-xl px-3 text-left text-[15px] font-medium text-foreground transition-colors hover:bg-foreground/8 focus-visible:bg-foreground/8 focus-visible:outline-none"
+    className="flex h-8 w-full touch-manipulation items-center gap-2 rounded-[3px] px-2 text-left text-[13px] leading-none text-foreground hover:bg-foreground/10 focus-visible:bg-foreground/10 focus-visible:outline-none"
   >
-    <span className="flex size-5 items-center justify-center text-foreground/80">
+    <span className="flex size-3.5 items-center justify-center text-foreground/70">
       {icon}
     </span>
     {children}
@@ -132,10 +131,10 @@ const ReadingCell = ({
   const colour =
     reading && reading.db !== null ? bandColour(layer, reading.band) : null
   return (
-    <div className="flex flex-1 flex-col items-center gap-1" aria-label={label}>
-      <span className="text-foreground/80">{icon}</span>
+    <div className="flex min-w-0 flex-1 items-center justify-center gap-1" aria-label={label}>
+      <span className="text-foreground/70">{icon}</span>
       <span
-        className="min-w-9 rounded-full px-1.5 py-0.5 text-center text-[13px] font-semibold tabular-nums leading-4"
+        className="min-w-7 rounded px-1 py-px text-center text-[11px] font-semibold tabular-nums leading-4"
         style={
           colour
             ? { backgroundColor: colour, color: inkOn(colour) }
@@ -218,16 +217,24 @@ export const MapContextMenu = ({
     }
   }, [point, onClose])
 
+  useLayoutEffect(() => {
+    const el = menuRef.current
+    if (!el || !point) return
+    const w = el.offsetWidth
+    const h = el.offsetHeight
+    let left = point.x
+    let top = point.y
+    // Flip at the edges so the menu stays on screen, top-left at the cursor first.
+    if (left + w + EDGE > window.innerWidth) left = point.x - w
+    if (top + h + EDGE > window.innerHeight) top = point.y - h
+    left = Math.max(EDGE, Math.min(left, window.innerWidth - w - EDGE))
+    top = Math.max(EDGE, Math.min(top, window.innerHeight - h - EDGE))
+    el.style.left = `${left}px`
+    el.style.top = `${top}px`
+  }, [point, readings])
+
   if (!point || typeof document === "undefined") return null
 
-  const maxLeft = window.innerWidth - MENU_WIDTH - EDGE
-  const left = Math.max(EDGE, Math.min(point.x, maxLeft))
-  // A finger covers what is below it, so on touch the menu opens above.
-  const rawTop = point.touch ? point.y - MENU_HEIGHT - 28 : point.y + 4
-  const top = Math.max(
-    EDGE,
-    Math.min(rawTop, window.innerHeight - MENU_HEIGHT - EDGE)
-  )
   const night = timeSlot.part === "night"
   const slot = slotOf(timeSlot)
   const layerOf = (kind: BakedNoiseKind) =>
@@ -240,14 +247,14 @@ export const MapContextMenu = ({
       aria-label="Map point"
       data-map-context-menu
       className={cn(
-        "map-context-menu fixed z-[70] rounded-2xl border border-border/60 p-1.5 shadow-lg",
+        "map-context-menu fixed z-[70] rounded-md border border-foreground/15 p-1 shadow-[0_6px_18px_rgba(0,0,0,0.22)]",
         !armed && "pointer-events-none"
       )}
-      style={{ left, top, width: MENU_WIDTH }}
+      style={{ left: point.x, top: point.y, width: MENU_WIDTH }}
       onContextMenu={(event) => event.preventDefault()}
     >
       <MenuItem
-        icon={<Crosshair className="size-[18px]" aria-hidden />}
+        icon={<Crosshair className="size-3.5" aria-hidden />}
         onClick={() => onAnalyse(point)}
       >
         Analyse here
@@ -255,9 +262,9 @@ export const MapContextMenu = ({
       <MenuItem
         icon={
           audioEnabled ? (
-            <VolumeX className="size-[18px]" aria-hidden />
+            <VolumeX className="size-3.5" aria-hidden />
           ) : (
-            <Volume2 className="size-[18px]" aria-hidden />
+            <Volume2 className="size-3.5" aria-hidden />
           )
         }
         onClick={() => {
@@ -267,28 +274,28 @@ export const MapContextMenu = ({
       >
         {audioEnabled ? "Mute cursor" : "Unmute cursor"}
       </MenuItem>
-      <div className="mx-1.5 my-1 h-px bg-border/60" />
-      <div className="flex gap-1 px-1 pb-1.5 pt-1" role="group" aria-label="Noise here">
+      <div className="mx-1 my-0.5 h-px bg-foreground/12" />
+      <div className="flex h-8 items-center gap-0.5 px-0.5" role="group" aria-label="Noise here">
         <ReadingCell
-          icon={<Car className="size-[18px]" aria-hidden />}
+          icon={<Car className="size-3.5" aria-hidden />}
           label="Road"
           reading={readings === null ? null : readings?.road}
           layer={layerOf("road")}
         />
         <ReadingCell
-          icon={<TrainFront className="size-[18px]" aria-hidden />}
+          icon={<TrainFront className="size-3.5" aria-hidden />}
           label="Rail"
           reading={readings === null ? null : readings?.rail}
           layer={layerOf("rail")}
         />
         <ReadingCell
-          icon={<Plane className="size-[18px]" aria-hidden />}
+          icon={<Plane className="size-3.5" aria-hidden />}
           label="Air"
           reading={readings === null ? null : readings?.airport}
           layer={layerOf("airport")}
         />
         <ReadingCell
-          icon={<Beer className="size-[18px]" aria-hidden />}
+          icon={<Beer className="size-3.5" aria-hidden />}
           label="Local"
           reading={readings === null ? null : readings?.local}
           layer={roadLayerForSlot(slot)}
