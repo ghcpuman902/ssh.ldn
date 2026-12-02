@@ -665,12 +665,11 @@
 }
 
 /* ── Map context menu (right-click, long-press) ───────────────────────
-   Compact OS-style menu: nearly solid, tight padding, a light border
-   and a small shadow. Not a frosted card. */
+   Same frosted backing as the overlay chrome. */
 .map-context-menu {
-  background-color: color-mix(in oklch, var(--background) 96%, transparent);
-  -webkit-backdrop-filter: blur(12px) saturate(1.15);
-  backdrop-filter: blur(12px) saturate(1.15);
+  background-color: color-mix(in oklch, var(--background) 82%, transparent);
+  -webkit-backdrop-filter: blur(32px) saturate(1.6);
+  backdrop-filter: blur(32px) saturate(1.6);
   -webkit-touch-callout: none;
   user-select: none;
 }
