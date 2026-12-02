@@ -678,6 +678,14 @@
   color: color-mix(in oklch, var(--foreground) 55%, transparent);
 }
 
+/* Hairline between the two actions (and above the readings): inset to
+   the labels, not a full-bleed bar. */
+.map-context-menu-rule {
+  height: 1px;
+  margin: 3px 12px;
+  background-color: color-mix(in oklch, var(--foreground) 14%, transparent);
+}
+
 /* ── Backdrop behind the credits strip ────────────────────────────────
    A blurred pill, the same frosted backing as the other overlay controls.
    Picked over a grey gradient after testing both, light and dark, at 1440

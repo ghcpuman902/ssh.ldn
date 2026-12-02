@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { Beer, Car, Crosshair, Plane, TrainFront, Volume2, VolumeX } from "lucide-react"
 
@@ -40,7 +40,6 @@ type PointApiBody = {
 }
 
 const MENU_WIDTH = 236
-const MENU_HEIGHT = 168
 const EDGE = 8
 /** A touch release right after opening must not hit an item. */
 const ARM_MS = 350
@@ -147,7 +146,7 @@ const ReadingCell = ({
           ? "\u00a0"
           : reading && reading.db !== null
             ? Math.round(reading.db)
-            : "–"}
+            : "0"}
       </span>
     </div>
   )
@@ -218,16 +217,23 @@ export const MapContextMenu = ({
     }
   }, [point, onClose])
 
+  useLayoutEffect(() => {
+    const el = menuRef.current
+    if (!el || !point) return
+    const w = el.offsetWidth
+    const h = el.offsetHeight
+    let left = point.x
+    let top = point.y
+    if (left + w + EDGE > window.innerWidth) left = point.x - w
+    if (top + h + EDGE > window.innerHeight) top = point.y - h
+    left = Math.max(EDGE, Math.min(left, window.innerWidth - w - EDGE))
+    top = Math.max(EDGE, Math.min(top, window.innerHeight - h - EDGE))
+    el.style.left = `${left}px`
+    el.style.top = `${top}px`
+  }, [point, readings])
+
   if (!point || typeof document === "undefined") return null
 
-  const maxLeft = window.innerWidth - MENU_WIDTH - EDGE
-  const left = Math.max(EDGE, Math.min(point.x, maxLeft))
-  // A finger covers what is below it, so on touch the menu opens above.
-  const rawTop = point.touch ? point.y - MENU_HEIGHT - 28 : point.y + 4
-  const top = Math.max(
-    EDGE,
-    Math.min(rawTop, window.innerHeight - MENU_HEIGHT - EDGE)
-  )
   const night = timeSlot.part === "night"
   const slot = slotOf(timeSlot)
   const layerOf = (kind: BakedNoiseKind) =>
@@ -243,7 +249,7 @@ export const MapContextMenu = ({
         "map-context-menu fixed z-[70] rounded-2xl border border-border/60 p-1.5 shadow-lg",
         !armed && "pointer-events-none"
       )}
-      style={{ left, top, width: MENU_WIDTH }}
+      style={{ left: point.x, top: point.y, width: MENU_WIDTH }}
       onContextMenu={(event) => event.preventDefault()}
     >
       <MenuItem
@@ -252,6 +258,7 @@ export const MapContextMenu = ({
       >
         Analyse here
       </MenuItem>
+      <div className="map-context-menu-rule" role="separator" />
       <MenuItem
         icon={
           audioEnabled ? (
@@ -267,7 +274,7 @@ export const MapContextMenu = ({
       >
         {audioEnabled ? "Mute cursor" : "Unmute cursor"}
       </MenuItem>
-      <div className="mx-1.5 my-1 h-px bg-border/60" />
+      <div className="map-context-menu-rule" role="separator" />
       <div className="flex gap-1 px-1 pb-1.5 pt-1" role="group" aria-label="Noise here">
         <ReadingCell
           icon={<Car className="size-[18px]" aria-hidden />}
