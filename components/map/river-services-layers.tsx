@@ -21,14 +21,14 @@ import {
   THAMES_RIVER_LANES_ATTRIBUTION,
   type RiverRouteLine,
 } from "@/lib/tfl/river-route-map"
-import rb1Piers from "@/data/transit/river/rb1-piers.json"
+import riverPiers from "@/data/transit/river/river-piers.json"
 
 /** London River Services blue (TfL PMS 299), the pier disc. */
 const PIER_FILL = "#039BE5"
 const ARROW_RATIO = 2
 
 const PIERS = (
-  rb1Piers as { piers: { id: string; name: string; lat: number; lon: number }[] }
+  riverPiers as { piers: { id: string; name: string; lat: number; lon: number }[] }
 ).piers
 
 const arrowImageId = (color: string, dark: boolean, oneWay: boolean) =>

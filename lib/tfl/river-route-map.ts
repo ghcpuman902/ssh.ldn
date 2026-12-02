@@ -8,11 +8,17 @@
 
 /**
  * ssh-ldn copy of tfl-components lib/tfl/river-route-map.ts (main a00e629).
- * Changes: tfl-ts is not a dependency here, so the RB1 sequence is a JSON
- * snapshot of its LINE_STATION_SEQUENCES entry
- * (data/transit/river/rb1-sequence.json); ExplorerPoint is a minimal local
- * type. RB4, RB6 and the ferry have no sequence here, so only RB1 is drawn.
+ * tfl-ts is not a dependency here, so LINE_STATION_SEQUENCES is a JSON
+ * snapshot of every river-bus entry (rb1, rb4, rb6, woolwich-ferry) from
+ * tfl-ts 2.17, at data/transit/river/river-sequences.json. There is no RB2.
+ * ExplorerPoint is a minimal local type.
  */
+import { mapLineColorForBasemap } from "@/lib/tfl/dark-line-colours"
+import thamesRiverLanes from "../../data/transit/river/thames-river-lanes.json"
+import riverSequences from "../../data/transit/river/river-sequences.json"
+
+type ExplorerPoint = { id: string; lat?: number | null; lon?: number | null }
+
 const LINE_STATION_SEQUENCES: Record<
   string,
   {
@@ -20,11 +26,7 @@ const LINE_STATION_SEQUENCES: Record<
     modeName: string
     orderedRoutes: { direction?: string; stationIds: string[] }[]
   }
-> = { rb1: rb1Sequence as never }
-import { mapLineColorForBasemap } from "@/lib/tfl/dark-line-colours"
-type ExplorerPoint = { id: string; lat?: number | null; lon?: number | null }
-import thamesRiverLanes from "../../data/transit/river/thames-river-lanes.json"
-import rb1Sequence from "../../data/transit/river/rb1-sequence.json"
+> = riverSequences as never
 
 /**
  * Per-route colours from TfL's official London River Services map:
