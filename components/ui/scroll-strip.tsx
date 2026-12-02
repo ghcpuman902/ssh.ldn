@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useImperativeHandle,
   useRef,
   useState,
   type ReactNode,
@@ -22,7 +23,7 @@ type ScrollStripProps = {
   className?: string
   /** Classes for the wrapper, e.g. negative margins that match the row's. */
   wrapperClassName?: string
-  scrollerRef?: Ref<HTMLDivElement>
+  scrollerRef?: Ref<HTMLDivElement | null>
 }
 
 const ArrowButton = ({
@@ -65,20 +66,11 @@ export const ScrollStrip = ({
   wrapperClassName,
   scrollerRef,
 }: ScrollStripProps) => {
-  const innerRef = useRef<HTMLDivElement | null>(null)
+  const innerRef = useRef<HTMLDivElement>(null)
   const [canLeft, setCanLeft] = useState(false)
   const [canRight, setCanRight] = useState(false)
 
-  const setRefs = useCallback(
-    (node: HTMLDivElement | null) => {
-      innerRef.current = node
-      if (typeof scrollerRef === "function") scrollerRef(node)
-      else if (scrollerRef) {
-        ;(scrollerRef as { current: HTMLDivElement | null }).current = node
-      }
-    },
-    [scrollerRef]
-  )
+  useImperativeHandle(scrollerRef, () => innerRef.current as HTMLDivElement)
 
   const measure = useCallback(() => {
     const el = innerRef.current
@@ -113,7 +105,7 @@ export const ScrollStrip = ({
 
   return (
     <div className={cn("relative", wrapperClassName)}>
-      <div ref={setRefs} className={className}>
+      <div ref={innerRef} className={className}>
         {children}
       </div>
       <ArrowButton side="left" visible={canLeft} onClick={() => page(-1)} />
