@@ -19,7 +19,12 @@ import Map, {
 } from "react-map-gl/maplibre"
 import { toast } from "sonner"
 import { useCursorNoise } from "@/hooks/use-cursor-noise"
+import { useMapContextMenu } from "@/hooks/use-map-context-menu"
 import { useMapLongPress } from "@/hooks/use-map-long-press"
+import {
+  MapContextMenu,
+  type MapContextMenuPoint,
+} from "@/components/map/map-context-menu"
 import { useMapTypeToSearch } from "@/hooks/use-map-type-to-search"
 import { useMapWindowClip } from "@/hooks/use-map-window-clip"
 import { fetchNoiseLevels } from "@/lib/map/noise-levels"
@@ -928,18 +933,61 @@ export const MapShell = () => {
     toast.error("Your location is outside Greater London.")
   }, [])
 
-  const handleMapLongPress = useCallback(
-    ({ latitude, longitude }: { latitude: number; longitude: number }) => {
+  const [contextMenu, setContextMenu] = useState<MapContextMenuPoint | null>(
+    null
+  )
+  const closeContextMenu = useCallback(() => setContextMenu(null), [])
+
+  const openContextMenu = useCallback(
+    (
+      { latitude, longitude, clientX, clientY }: {
+        latitude: number
+        longitude: number
+        clientX: number
+        clientY: number
+      },
+      touch: boolean
+    ) => {
       if (document.activeElement instanceof HTMLElement) {
         document.activeElement.blur()
       }
       setMapCenterHintVisible(false)
+      setContextMenu({ x: clientX, y: clientY, latitude, longitude, touch })
+    },
+    []
+  )
+
+  const handleMapLongPress = useCallback(
+    (point: { latitude: number; longitude: number; clientX: number; clientY: number }) =>
+      openContextMenu(point, true),
+    [openContextMenu]
+  )
+  const handleMapRightClick = useCallback(
+    (point: { latitude: number; longitude: number; clientX: number; clientY: number }) =>
+      openContextMenu(point, false),
+    [openContextMenu]
+  )
+
+  const handleAnalyseHere = useCallback(
+    ({ latitude, longitude }: MapContextMenuPoint) => {
+      setContextMenu(null)
       void handleMapLocationPicked(latitude, longitude)
     },
     [handleMapLocationPicked]
   )
 
+  useEffect(() => {
+    if (!contextMenu) return
+    const map = mapRef.current?.getMap()
+    if (!map) return
+    map.once("movestart", closeContextMenu)
+    return () => {
+      map.off("movestart", closeContextMenu)
+    }
+  }, [contextMenu, closeContextMenu])
+
   useShiftDragRotate(mapRef, mounted && mapReady)
+  useMapContextMenu(mapRef, mounted && mapReady && !isMobile, handleMapRightClick)
   useMapLongPress(mapRef, mounted && mapReady && isMobile, handleMapLongPress)
 
   const handleMapClick = useCallback(
@@ -1312,6 +1360,14 @@ export const MapShell = () => {
             </Map>
 
             <MapTimeVeil part={timeSlot.part} />
+            <MapContextMenu
+              point={contextMenu}
+              timeSlot={timeSlot}
+              audioEnabled={audioEnabled}
+              onClose={closeContextMenu}
+              onAnalyse={handleAnalyseHere}
+              onAudioEnabledChange={handleAudioEnabledChange}
+            />
 
             <div aria-hidden className="map-lighting-vignette" />
             {showMapCenterCrosshair ? <MapCenterCrosshair /> : null}

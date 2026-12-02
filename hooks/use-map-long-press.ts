@@ -9,6 +9,9 @@ const MOVE_CANCEL_PX = 10
 type LongPressPoint = {
   latitude: number
   longitude: number
+  /** Viewport pixels of the press. */
+  clientX: number
+  clientY: number
 }
 
 /**
@@ -69,6 +72,8 @@ export const useMapLongPress = (
         onLongPress({
           latitude: point.lat,
           longitude: point.lng,
+          clientX: startX,
+          clientY: startY,
         })
         reset()
       }, LONG_PRESS_MS)

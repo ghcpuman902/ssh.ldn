@@ -663,3 +663,17 @@
     transition: none;
   }
 }
+
+/* ── Map context menu (right-click, long-press) ───────────────────────
+   Same frosted backing as the overlay chrome. */
+.map-context-menu {
+  background-color: color-mix(in oklch, var(--background) 82%, transparent);
+  -webkit-backdrop-filter: blur(32px) saturate(1.6);
+  backdrop-filter: blur(32px) saturate(1.6);
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.map-context-menu [data-empty="true"] {
+  color: color-mix(in oklch, var(--foreground) 55%, transparent);
+}
