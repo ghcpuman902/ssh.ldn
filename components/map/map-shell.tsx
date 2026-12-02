@@ -18,6 +18,7 @@ import Map, {
   type MapRef,
 } from "react-map-gl/maplibre"
 import { toast } from "sonner"
+import { X } from "lucide-react"
 import { useCursorNoise } from "@/hooks/use-cursor-noise"
 import { useMapContextMenu } from "@/hooks/use-map-context-menu"
 import { useMapLongPress } from "@/hooks/use-map-long-press"
@@ -415,23 +416,35 @@ export const MapShell = () => {
       }
 
       // Our own numbers come first and never wait for Google (DESIGN section 7).
-      const runNoiseLevelsTask = async (latitude: number, longitude: number) => {
+      const runNoiseLevelsTask = async (
+        latitude: number,
+        longitude: number
+      ) => {
         patchAnalyse({ noiseLevels: { status: "running" } })
 
         try {
           // Zoomed out, read the cell the noise layer drew under the pin (tap snap).
-          const reading = snapReadingAtLngLat(mapRef.current?.getMap(), { latitude, longitude })
+          const reading = snapReadingAtLngLat(mapRef.current?.getMap(), {
+            latitude,
+            longitude,
+          })
           const [data, local] = await Promise.all([
             fetchNoiseLevels(reading),
-            fetchLocalLevels(reading.latitude, reading.longitude).catch(() => null),
+            fetchLocalLevels(reading.latitude, reading.longitude).catch(
+              () => null
+            ),
           ])
-          patchAnalyse({ noiseLevels: { status: "done", data: { ...data, local } } })
+          patchAnalyse({
+            noiseLevels: { status: "done", data: { ...data, local } },
+          })
         } catch (error) {
           patchAnalyse({
             noiseLevels: {
               status: "failed",
               message:
-                error instanceof Error ? error.message : "Noise levels unavailable",
+                error instanceof Error
+                  ? error.message
+                  : "Noise levels unavailable",
             },
           })
         }
@@ -916,9 +929,7 @@ export const MapShell = () => {
 
   const handleGeolocateError = useCallback((error: GeolocateErrorEvent) => {
     if (error.code === error.PERMISSION_DENIED) {
-      toast.error(
-        "Location permission denied. Enable it in browser settings."
-      )
+      toast.error("Location permission denied. Enable it in browser settings.")
       return
     }
 
@@ -941,7 +952,12 @@ export const MapShell = () => {
 
   const openContextMenu = useCallback(
     (
-      { latitude, longitude, clientX, clientY }: {
+      {
+        latitude,
+        longitude,
+        clientX,
+        clientY,
+      }: {
         latitude: number
         longitude: number
         clientX: number
@@ -959,13 +975,21 @@ export const MapShell = () => {
   )
 
   const handleMapLongPress = useCallback(
-    (point: { latitude: number; longitude: number; clientX: number; clientY: number }) =>
-      openContextMenu(point, true),
+    (point: {
+      latitude: number
+      longitude: number
+      clientX: number
+      clientY: number
+    }) => openContextMenu(point, true),
     [openContextMenu]
   )
   const handleMapRightClick = useCallback(
-    (point: { latitude: number; longitude: number; clientX: number; clientY: number }) =>
-      openContextMenu(point, false),
+    (point: {
+      latitude: number
+      longitude: number
+      clientX: number
+      clientY: number
+    }) => openContextMenu(point, false),
     [openContextMenu]
   )
 
@@ -988,7 +1012,11 @@ export const MapShell = () => {
   }, [contextMenu, closeContextMenu])
 
   useShiftDragRotate(mapRef, mounted && mapReady)
-  useMapContextMenu(mapRef, mounted && mapReady && !isMobile, handleMapRightClick)
+  useMapContextMenu(
+    mapRef,
+    mounted && mapReady && !isMobile,
+    handleMapRightClick
+  )
   useMapLongPress(mapRef, mounted && mapReady && isMobile, handleMapLongPress)
 
   const handleMapClick = useCallback(
@@ -1080,8 +1108,7 @@ export const MapShell = () => {
 
   const handleMapAudioUnlock = useCallback(() => {
     const mobileViewport =
-      isMobile ||
-      (typeof window !== "undefined" && window.innerWidth < 768)
+      isMobile || (typeof window !== "undefined" && window.innerWidth < 768)
 
     if (!audioEnabled && (!mobileViewport || readSoundMuted())) return
 
@@ -1195,13 +1222,43 @@ export const MapShell = () => {
             : "top-2 right-2 w-fit md:top-7.5 md:right-7.5"
         )}
       >
-        <MapSearchBar
-          ref={desktopSearchRef}
-          variant={analyseOpen ? "docked" : "floating"}
-          instanceId="desktop"
-          {...searchBarProps}
-          onMapCenterHintChange={isMobile ? undefined : setMapCenterHintVisible}
-        />
+        <div className={cn("flex w-full items-center", analyseOpen && "gap-2")}>
+          <div className="min-w-0 flex-1">
+            <MapSearchBar
+              ref={desktopSearchRef}
+              variant={analyseOpen ? "docked" : "floating"}
+              instanceId="desktop"
+              {...searchBarProps}
+              onMapCenterHintChange={
+                isMobile ? undefined : setMapCenterHintVisible
+              }
+            />
+          </div>
+          <div
+            className={cn(
+              "relative flex shrink-0 items-center justify-center",
+              analyseOpen ? "w-11" : "w-0"
+            )}
+          >
+            <button
+              type="button"
+              data-analyse-close
+              aria-label="Close analysis panel"
+              aria-hidden={!analyseOpen}
+              tabIndex={analyseOpen ? 0 : -1}
+              disabled={!analyseOpen}
+              onClick={handleCloseAnalyse}
+              className={cn(
+                "flex size-11 items-center justify-center rounded-full border border-border/60 bg-background text-foreground transition-[opacity,transform] duration-200 ease-out hover:bg-muted/60 motion-reduce:transform-none motion-reduce:transition-none",
+                analyseOpen
+                  ? "scale-100 opacity-100"
+                  : "pointer-events-none scale-75 opacity-0"
+              )}
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
       </div>
 
       <div
@@ -1435,9 +1492,7 @@ export const MapShell = () => {
               />
             </div>
 
-            <div
-              className="map-credits-backdrop pointer-events-none absolute inset-x-4 bottom-0 z-20 flex h-4 items-center md:inset-x-5 md:h-5"
-            >
+            <div className="map-credits-backdrop pointer-events-none absolute inset-x-4 bottom-0 z-20 flex h-4 items-center md:inset-x-5 md:h-5">
               <MapDataCredits />
             </div>
           </div>
@@ -1445,7 +1500,7 @@ export const MapShell = () => {
 
         <div
           className={cn(
-            "hidden min-h-0 flex-col overflow-hidden md:flex",
+            "hidden min-h-0 min-w-0 flex-col overflow-hidden md:flex",
             "md:h-full md:transition-none",
             analyseOpen ? "md:pointer-events-auto" : "md:pointer-events-none"
           )}

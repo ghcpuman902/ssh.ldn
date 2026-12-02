@@ -1,18 +1,20 @@
 "use client"
 
 import { ScrollStrip } from "@/components/ui/scroll-strip"
-import { Fragment, useEffect, useRef, type ElementType, type RefObject } from "react"
+import { AnalysePanelScroller } from "@/components/map/analyse-panel-scroller"
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  type ElementType,
+  type RefObject,
+} from "react"
+
+import "@/components/map/map-analyse-panel.css"
 
 import { useRevealProgress } from "@/hooks/use-reveal-progress"
-import {
-  getNoiseScoreColor,
-} from "@/lib/map/noise-score-color"
-import {
-  ExternalLink,
-  Loader2,
-  Music2,
-  Star,
-} from "lucide-react"
+import { getNoiseScoreColor } from "@/lib/map/noise-score-color"
+import { ExternalLink, Loader2, Music2, Star } from "lucide-react"
 
 import { BoroughLogo } from "@/components/map/borough-logo"
 import { SelectedLocationPin } from "@/components/map/selected-location-pin"
@@ -126,7 +128,8 @@ type MapAnalysePanelProps = {
   onNoisyPoiFocus?: (poi: NearbyNoisyPoiSummary) => void
 }
 
-const formatSourceLabel = (source: string) => getNoiseContributorMeta(source).label
+const formatSourceLabel = (source: string) =>
+  getNoiseContributorMeta(source).label
 
 const contributorCardLabel = (source: string) =>
   source === "nightlife" ? "Local noise" : formatSourceLabel(source)
@@ -262,7 +265,7 @@ const NoiseScoreCard = ({
             {WEEK_SEGMENTS.map((week) => (
               <p
                 key={week}
-                className="self-end whitespace-nowrap text-center text-[10px] font-medium leading-none text-muted-foreground"
+                className="self-end text-center text-[10px] leading-none font-medium whitespace-nowrap text-muted-foreground"
               >
                 {week === "weekend" ? "Sat–Sun" : "Mon–Fri"}
               </p>
@@ -270,7 +273,7 @@ const NoiseScoreCard = ({
 
             {ANALYSIS_DAY_PARTS.map(({ part, label, hours }) => (
               <Fragment key={part}>
-                <p className="whitespace-nowrap pr-0.5 text-right text-[10px] font-medium text-muted-foreground">
+                <p className="pr-0.5 text-right text-[10px] font-medium whitespace-nowrap text-muted-foreground">
                   {label} ({hours})
                 </p>
                 {WEEK_SEGMENTS.map((week) => {
@@ -325,7 +328,7 @@ const NoiseScoreCard = ({
             <div className="relative flex items-center gap-1">
               <span
                 aria-hidden="true"
-                className="my-0.5 ml-1.5 mr-0.5 shrink-0 text-[2rem] leading-none"
+                className="my-0.5 mr-0.5 ml-1.5 shrink-0 text-[2rem] leading-none"
               >
                 {meta.emoji}
               </span>
@@ -387,14 +390,18 @@ const describeSshTargets = (
     return source
   }
 
-  const names = loud.slice(0, 2).map((contributor) => nameFor(contributor.source))
+  const names = loud
+    .slice(0, 2)
+    .map((contributor) => nameFor(contributor.source))
   if (names.length === 1) {
     return `${names[0]}.`
   }
   return `${names[0]}. ${names[1]}.`
 }
 
-const getPlanningLinkHint = (linkKind: ScorePlanningApplication["linkKind"]) => {
+const getPlanningLinkHint = (
+  linkKind: ScorePlanningApplication["linkKind"]
+) => {
   if (linkKind === "direct") {
     return "Direct link"
   }
@@ -433,7 +440,9 @@ const renderRating = (rating: number | null, reviewCount: number | null) => {
       <Star className="size-3 fill-primary text-primary" aria-hidden="true" />
       <span className="font-medium tabular-nums">{rating.toFixed(1)}</span>
       {reviewCount != null ? (
-        <span className="text-muted-foreground">({reviewCount.toLocaleString()})</span>
+        <span className="text-muted-foreground">
+          ({reviewCount.toLocaleString()})
+        </span>
       ) : null}
     </span>
   )
@@ -540,7 +549,7 @@ const OpeningCoverageGrid = ({ coverage }: { coverage: OpeningCoverage }) => (
     {(["weekday", "weekend"] as const).map((week) => (
       <p
         key={week}
-        className="text-center text-[8px] font-medium leading-none tracking-normal text-muted-foreground"
+        className="text-center text-[8px] leading-none font-medium tracking-normal text-muted-foreground"
       >
         {WEEK_SEGMENT_LETTERS[week].replaceAll(" ", "")}
       </p>
@@ -548,7 +557,7 @@ const OpeningCoverageGrid = ({ coverage }: { coverage: OpeningCoverage }) => (
 
     <div
       aria-hidden="true"
-      className="row-span-2 row-start-2 flex flex-col justify-between self-stretch pr-0.5 text-[9px] font-medium leading-none text-muted-foreground"
+      className="row-span-2 row-start-2 flex flex-col justify-between self-stretch pr-0.5 text-[9px] leading-none font-medium text-muted-foreground"
     >
       <span>12am</span>
       <span>noon</span>
@@ -614,7 +623,7 @@ const NoisyPoiCard = ({
     <div
       data-poi-id={poi.placeId}
       className={cn(
-        "relative w-44 shrink-0 scroll-ml-4 snap-start rounded-2xl border bg-muted/60 text-xs transition-[transform,border-color] duration-150 ease-out",
+        "relative w-44 shrink-0 snap-start rounded-2xl border bg-muted/60 text-xs transition-[transform,border-color] duration-150 ease-out",
         "has-active:scale-98",
         isFocused ? "border-primary" : "border-border/60 hover:border-border"
       )}
@@ -645,16 +654,18 @@ const NoisyPoiCard = ({
             <span
               aria-hidden="true"
               className="flex size-full items-center justify-center text-2xl"
-              style={{ backgroundColor: `color-mix(in oklch, ${style.color} 18%, white)` }}
+              style={{
+                backgroundColor: `color-mix(in oklch, ${style.color} 18%, white)`,
+              }}
             >
               {style.emoji}
             </span>
           )}
-          <span className="absolute left-1.5 top-1.5 flex size-5 items-center justify-center">
+          <span className="absolute top-1.5 left-1.5 flex size-5 items-center justify-center">
             {isFocused ? (
               <span
                 aria-hidden="true"
-                className="motion-safe:animate-ping absolute inset-0 rounded-full opacity-75"
+                className="absolute inset-0 rounded-full opacity-75 motion-safe:animate-ping"
                 style={{ backgroundColor: style.color }}
               />
             ) : null}
@@ -672,7 +683,7 @@ const NoisyPoiCard = ({
               target="_blank"
               rel="noreferrer"
               aria-label={`Open ${poi.name} on Google Maps`}
-              className="pointer-events-auto absolute right-1.5 top-1.5 z-10 flex size-5 items-center justify-center rounded-full bg-black/55 text-white transition-colors hover:bg-black/75"
+              className="pointer-events-auto absolute top-1.5 right-1.5 z-10 flex size-5 items-center justify-center rounded-full bg-black/55 text-white transition-colors hover:bg-black/75"
             >
               <ExternalLink className="size-3" aria-hidden="true" />
             </a>
@@ -699,7 +710,7 @@ const NoisyPoiCard = ({
             <OpeningCoverageGrid coverage={poi.openingCoverage} />
           ) : null}
           {poi.reviewSnippet ? (
-            <span className="mt-1.5 block line-clamp-2 text-muted-foreground italic">
+            <span className="mt-1.5 line-clamp-2 block text-muted-foreground italic">
               “{poi.reviewSnippet}”
             </span>
           ) : null}
@@ -838,6 +849,8 @@ export const resolveAnalysePrimaryBorough = (
 type AnalyseHeaderProps = {
   state: AnalysingState
   onClose: () => void
+  /** Desktop hides this: close sits on the search bar instead. */
+  showClose?: boolean
   primaryBorough?: PrimaryBorough
   AddressHeading?: ElementType
   className?: string
@@ -846,6 +859,7 @@ type AnalyseHeaderProps = {
 export const AnalyseHeader = ({
   state,
   onClose,
+  showClose = true,
   primaryBorough = null,
   AddressHeading = "p",
   className,
@@ -857,21 +871,20 @@ export const AnalyseHeader = ({
 
   return (
     <div
-      className={cn(
-        "relative border-b border-border/60 px-4 py-3",
-        className
-      )}
+      className={cn("relative border-b border-border/60 px-4 py-3", className)}
     >
-      <button
-        type="button"
-        aria-label="Close analysis panel"
-        data-sheet-no-drag
-        onClick={onClose}
-        className="absolute top-3 right-4 z-10 touch-manipulation text-xs font-medium tracking-wide text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground"
-      >
-        Close
-      </button>
-      <div className="min-w-0 pr-12">
+      {showClose ? (
+        <button
+          type="button"
+          aria-label="Close analysis panel"
+          data-sheet-no-drag
+          onClick={onClose}
+          className="absolute top-3 right-4 z-10 touch-manipulation text-xs font-medium tracking-wide text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground"
+        >
+          Close
+        </button>
+      ) : null}
+      <div className={cn("min-w-0", (showClose || primaryBorough) && "pr-12")}>
         <div className="flex items-center gap-1.5 overflow-visible">
           <SelectedLocationPin size="xs" />
           <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
@@ -933,29 +946,31 @@ const NoiseLevelsCard = ({
   const local = levels.local?.[slot]
   const roadDb = levels.road[period]
   return (
-  <div className="space-y-1" data-testid="noise-levels">
-    <p className="text-xs font-medium text-muted-foreground">
-      DEFRA noise here · {period === "Lnight" ? "night" : "day"}
-    </p>
-    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-sm">
-      {LEVEL_ROWS.map(([source, label]) => (
-        <Fragment key={source}>
-          <dt className="text-muted-foreground">{label}</dt>
-          <dd className="tabular-nums">{formatDb(levels[source][period])}</dd>
-        </Fragment>
-      ))}
-      {local?.db ? (
-        <>
-          <dt className="text-muted-foreground">Local sources</dt>
-          <dd className="tabular-nums">≈ {local.db.toFixed(1)} dB (estimate)</dd>
-          <dt className="text-muted-foreground">Road + local</dt>
-          <dd className="tabular-nums" data-road-band={local.roadBand}>
-            ≈ {roadPlusLocalDb(roadDb, local.db)?.toFixed(1)} dB
-          </dd>
-        </>
-      ) : null}
-    </dl>
-  </div>
+    <div className="space-y-1" data-testid="noise-levels">
+      <p className="text-xs font-medium text-muted-foreground">
+        DEFRA noise here · {period === "Lnight" ? "night" : "day"}
+      </p>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-sm">
+        {LEVEL_ROWS.map(([source, label]) => (
+          <Fragment key={source}>
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="tabular-nums">{formatDb(levels[source][period])}</dd>
+          </Fragment>
+        ))}
+        {local?.db ? (
+          <>
+            <dt className="text-muted-foreground">Local sources</dt>
+            <dd className="tabular-nums">
+              ≈ {local.db.toFixed(1)} dB (estimate)
+            </dd>
+            <dt className="text-muted-foreground">Road + local</dt>
+            <dd className="tabular-nums" data-road-band={local.roadBand}>
+              ≈ {roadPlusLocalDb(roadDb, local.db)?.toFixed(1)} dB
+            </dd>
+          </>
+        ) : null}
+      </dl>
+    </div>
   )
 }
 
@@ -986,202 +1001,201 @@ export const AnalyseBody = ({
   }, [focusedNoisyPoiId])
 
   return (
-    <div
-      ref={scrollRef}
-      className={cn(
-        "min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-y-contain px-4 py-4 [-webkit-overflow-scrolling:touch]",
-        className
-      )}
+    <AnalysePanelScroller
+      scrollRef={scrollRef}
+      className={cn("space-y-4 py-4", className)}
     >
-      {state.geocode.status === "running" ||
-      state.geocode.status === "queued" ? (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          Finding this location…
-        </div>
-      ) : null}
+      <div className="min-w-0 space-y-4 px-4">
+        {state.geocode.status === "running" ||
+        state.geocode.status === "queued" ? (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            Finding this location…
+          </div>
+        ) : null}
 
-      {state.geocode.status === "failed" ? (
-        <p className="text-sm text-destructive">{state.geocode.message}</p>
-      ) : null}
+        {state.geocode.status === "failed" ? (
+          <p className="text-sm text-destructive">{state.geocode.message}</p>
+        ) : null}
 
-      {state.noiseLevels?.status === "done" ? (
-        <NoiseLevelsCard
-          levels={state.noiseLevels.data}
-          period={timeSlot.part === "night" ? "Lnight" : "Lday"}
-          slot={`${timeSlot.week}-${timeSlot.part}`}
-        />
-      ) : null}
-
-      {state.score.status === "queued" || state.score.status === "running" ? (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          Reading noise from the map…
-        </div>
-      ) : null}
-
-      {state.score.status === "failed" ? (
-        <p className="text-sm text-muted-foreground">{state.score.message}</p>
-      ) : null}
-
-      {state.score.status === "done" ? (
-        <>
-          <NoiseScoreCard
-            score={state.score.data}
-            animationKey={`${state.address}-${state.score.data.noiseScore}`}
-            nearbyVenues={
-              state.noisyPois.status === "done" ? state.noisyPois.data : []
-            }
+        {state.noiseLevels?.status === "done" ? (
+          <NoiseLevelsCard
+            levels={state.noiseLevels.data}
+            period={timeSlot.part === "night" ? "Lnight" : "Lday"}
+            slot={`${timeSlot.week}-${timeSlot.part}`}
           />
+        ) : null}
 
-          {state.score.data.recommendedChecks.length > 0 ? (
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-muted-foreground">
-                Recommended checks
-              </p>
-              <ul className="list-disc space-y-1 pl-4 text-xs text-muted-foreground">
-                {state.score.data.recommendedChecks.map((check) => (
-                  <li key={check}>{check}</li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-        </>
-      ) : null}
+        {state.score.status === "queued" || state.score.status === "running" ? (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            Reading noise from the map…
+          </div>
+        ) : null}
 
-      {state.geocode.status === "done" ? (
-        <>
-          {state.noisyPois.status === "queued" ||
-          state.noisyPois.status === "running" ? (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              Finding noisy venues on Google…
-            </div>
-          ) : null}
+        {state.score.status === "failed" ? (
+          <p className="text-sm text-muted-foreground">{state.score.message}</p>
+        ) : null}
 
-          {state.noisyPois.status === "failed" ? (
-            <p className="text-xs text-muted-foreground">
-              {state.noisyPois.message}
-            </p>
-          ) : null}
-
-          {state.noisyPois.status === "done" &&
-          state.noisyPois.data.length > 0 ? (
-            <div className="space-y-1.5">
-              <p className="text-xs font-medium text-muted-foreground">
-                Nearby noisy venues · within {NOISY_POI_SEARCH_RADIUS_METERS}m
-              </p>
-              <ScrollStrip
-                scrollerRef={noisyPoiScrollerRef}
-                wrapperClassName="-mx-4"
-                className="flex gap-2.5 overflow-x-auto overscroll-x-contain px-4 pb-1 snap-x snap-mandatory scrollbar-none"
-              >
-                {state.noisyPois.data.map((poi, index) => (
-                  <NoisyPoiCard
-                    key={poi.placeId}
-                    poi={poi}
-                    index={index}
-                    isFocused={focusedNoisyPoiId === poi.placeId}
-                    onHover={(placeId) => onNoisyPoiHover?.(placeId)}
-                    onFocus={(focusedPoi) => onNoisyPoiFocus?.(focusedPoi)}
-                  />
-                ))}
-              </ScrollStrip>
-              {focusedNoisyPoiId
-                ? (() => {
-                    const focusedPoi = state.noisyPois.data.find(
-                      (poi) => poi.placeId === focusedNoisyPoiId
-                    )
-                    if (!focusedPoi) return null
-
-                    return (
-                      <p className="text-xs text-muted-foreground">
-                        {PROXIMITY_TIER_LABEL[focusedPoi.proximityTier]} from
-                        this address.
-                      </p>
-                    )
-                  })()
-                : null}
-            </div>
-          ) : null}
-
-          {state.noisyPois.status === "done" &&
-          state.noisyPois.data.length === 0 &&
-          hasGooglePlacesClientKey() ? (
-            <p className="text-xs text-muted-foreground">
-              No bars, clubs, or live venues found within{" "}
-              {NOISY_POI_SEARCH_RADIUS_METERS}m on Google.
-            </p>
-          ) : null}
-
-          {state.geocode.status === "done" ? (
-            <ShareAnalyseButton
-              address={state.geocode.data.normalizedAddress}
-              latitude={state.geocode.data.latitude}
-              longitude={state.geocode.data.longitude}
-              timeSlot={timeSlot}
-              score={
-                state.score.status === "done"
-                  ? Math.round(state.score.data.noiseScore)
-                  : undefined
-              }
-              scorePending={
-                state.score.status === "queued" ||
-                state.score.status === "running"
+        {state.score.status === "done" ? (
+          <>
+            <NoiseScoreCard
+              score={state.score.data}
+              animationKey={`${state.address}-${state.score.data.noiseScore}`}
+              nearbyVenues={
+                state.noisyPois.status === "done" ? state.noisyPois.data : []
               }
             />
-          ) : null}
 
-          {state.planning.status === "queued" ||
-          state.planning.status === "running" ? (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              Loading nearby planning applications…
-            </div>
-          ) : null}
+            {state.score.data.recommendedChecks.length > 0 ? (
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Recommended checks
+                </p>
+                <ul className="list-disc space-y-1 pl-4 text-xs text-muted-foreground">
+                  {state.score.data.recommendedChecks.map((check) => (
+                    <li key={check}>{check}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </>
+        ) : null}
 
-          {state.planning.status === "failed" ? (
-            <p className="text-xs text-muted-foreground">
-              {state.planning.message}
-            </p>
-          ) : null}
+        {state.geocode.status === "done" ? (
+          <>
+            {state.noisyPois.status === "queued" ||
+            state.noisyPois.status === "running" ? (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                Finding noisy venues on Google…
+              </div>
+            ) : null}
 
-          {state.planning.status === "done" &&
-          state.planning.data.length > 0 ? (
-            <div className="space-y-1.5">
-              <p className="text-xs font-medium text-muted-foreground">
-                Nearby planning applications
-                {primaryBorough ? ` · ${primaryBorough.name}` : ""}
+            {state.noisyPois.status === "failed" ? (
+              <p className="text-xs text-muted-foreground">
+                {state.noisyPois.message}
               </p>
-              <ul className="space-y-1.5">
-                {state.planning.data.map((application) =>
-                  renderPlanningApplication(application)
-                )}
-              </ul>
-            </div>
-          ) : null}
+            ) : null}
 
-          {state.planning.status === "done" &&
-          state.planning.data.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              No nearby planning applications found within 300m.
-            </p>
-          ) : null}
-        </>
-      ) : null}
+            {state.noisyPois.status === "done" &&
+            state.noisyPois.data.length > 0 ? (
+              <div className="space-y-1.5">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Nearby noisy venues · within {NOISY_POI_SEARCH_RADIUS_METERS}m
+                </p>
+                <ScrollStrip
+                  scrollerRef={noisyPoiScrollerRef}
+                  wrapperClassName="min-w-0"
+                  className="flex min-w-0 snap-x snap-mandatory scrollbar-none gap-2.5 overflow-x-auto overscroll-x-contain pb-1"
+                >
+                  {state.noisyPois.data.map((poi, index) => (
+                    <NoisyPoiCard
+                      key={poi.placeId}
+                      poi={poi}
+                      index={index}
+                      isFocused={focusedNoisyPoiId === poi.placeId}
+                      onHover={(placeId) => onNoisyPoiHover?.(placeId)}
+                      onFocus={(focusedPoi) => onNoisyPoiFocus?.(focusedPoi)}
+                    />
+                  ))}
+                </ScrollStrip>
+                {focusedNoisyPoiId
+                  ? (() => {
+                      const focusedPoi = state.noisyPois.data.find(
+                        (poi) => poi.placeId === focusedNoisyPoiId
+                      )
+                      if (!focusedPoi) return null
 
-      {state.geocode.status === "done" &&
-      state.geocode.data.warnings.length > 0 ? (
-        <div className="space-y-1">
-          <p className="text-xs font-medium text-muted-foreground">Notes</p>
-          <ul className="space-y-1 text-xs text-muted-foreground">
-            {state.geocode.data.warnings.slice(0, 2).map((warning) => (
-              <li key={warning}>{warning}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </div>
+                      return (
+                        <p className="text-xs text-muted-foreground">
+                          {PROXIMITY_TIER_LABEL[focusedPoi.proximityTier]} from
+                          this address.
+                        </p>
+                      )
+                    })()
+                  : null}
+              </div>
+            ) : null}
+
+            {state.noisyPois.status === "done" &&
+            state.noisyPois.data.length === 0 &&
+            hasGooglePlacesClientKey() ? (
+              <p className="text-xs text-muted-foreground">
+                No bars, clubs, or live venues found within{" "}
+                {NOISY_POI_SEARCH_RADIUS_METERS}m on Google.
+              </p>
+            ) : null}
+
+            {state.geocode.status === "done" ? (
+              <ShareAnalyseButton
+                address={state.geocode.data.normalizedAddress}
+                latitude={state.geocode.data.latitude}
+                longitude={state.geocode.data.longitude}
+                timeSlot={timeSlot}
+                score={
+                  state.score.status === "done"
+                    ? Math.round(state.score.data.noiseScore)
+                    : undefined
+                }
+                scorePending={
+                  state.score.status === "queued" ||
+                  state.score.status === "running"
+                }
+              />
+            ) : null}
+
+            {state.planning.status === "queued" ||
+            state.planning.status === "running" ? (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                Loading nearby planning applications…
+              </div>
+            ) : null}
+
+            {state.planning.status === "failed" ? (
+              <p className="text-xs text-muted-foreground">
+                {state.planning.message}
+              </p>
+            ) : null}
+
+            {state.planning.status === "done" &&
+            state.planning.data.length > 0 ? (
+              <div className="space-y-1.5">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Nearby planning applications
+                  {primaryBorough ? ` · ${primaryBorough.name}` : ""}
+                </p>
+                <ul className="space-y-1.5">
+                  {state.planning.data.map((application) =>
+                    renderPlanningApplication(application)
+                  )}
+                </ul>
+              </div>
+            ) : null}
+
+            {state.planning.status === "done" &&
+            state.planning.data.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                No nearby planning applications found within 300m.
+              </p>
+            ) : null}
+          </>
+        ) : null}
+
+        {state.geocode.status === "done" &&
+        state.geocode.data.warnings.length > 0 ? (
+          <div className="space-y-1">
+            <p className="text-xs font-medium text-muted-foreground">Notes</p>
+            <ul className="space-y-1 text-xs text-muted-foreground">
+              {state.geocode.data.warnings.slice(0, 2).map((warning) => (
+                <li key={warning}>{warning}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+    </AnalysePanelScroller>
   )
 }
 
@@ -1205,14 +1219,15 @@ export const MapAnalysePanel = ({
     <aside
       aria-label="Address analysis"
       className={cn(
-        "flex min-h-0 flex-1 flex-col overflow-hidden rounded-4xl border border-border/60 bg-background",
+        "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-4xl border border-border/60 bg-background",
         className
       )}
     >
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <AnalyseHeader
           state={state}
           onClose={onClose}
+          showClose={false}
           primaryBorough={primaryBorough}
         />
         <AnalyseBody
