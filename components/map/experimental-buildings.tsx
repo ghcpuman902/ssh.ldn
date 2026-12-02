@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useSyncExternalStore } from "react"
 import type { ExpressionSpecification } from "maplibre-gl"
 import { Layer } from "react-map-gl/maplibre"
 
@@ -20,10 +20,11 @@ const BASE: ExpressionSpecification = ["coalesce", ["get", "render_min_height"],
  * unless the query asks for it.
  */
 export const ExperimentalBuildings = ({ theme }: { theme: MapTheme }) => {
-  const [on, setOn] = useState(false)
-  useEffect(() => {
-    setOn(new URLSearchParams(window.location.search).get("buildings") === "1")
-  }, [])
+  const on = useSyncExternalStore(
+    () => () => {},
+    () => new URLSearchParams(window.location.search).get("buildings") === "1",
+    () => false,
+  )
   if (!on) return null
   return (
     <Layer
