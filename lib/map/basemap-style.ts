@@ -1,5 +1,4 @@
 import type {
-  ExpressionSpecification,
   LayerSpecification,
   StyleSpecification,
 } from "maplibre-gl"
@@ -72,96 +71,6 @@ const DARK = {
   majorSubtle: "#30333c",
 } as const
 
-/**
- * The noise layer is drawn over the whole map, and DEFRA has no cells on the
- * water, so the Thames used to read as a flat tan block with no edge. These
- * layers repaint the water above the noise (but under transit and labels):
- * the river filled in with a crisp bank, and every river, canal and stream
- * as a line that grows with zoom. Light is TfL's pale river blue; night keeps
- * the blue the rest of the night style already uses.
- */
-export const RIVER_FILL_LAYER_ID = "river-overlay-fill"
-export const RIVER_BANK_LAYER_ID = "river-overlay-bank"
-export const RIVER_LINE_LAYER_ID = "river-overlay-line"
-
-const RIVER = {
-  light: { fill: "#b9d7ee", bank: "#8fb9d9", line: "#a7cae6" },
-  dark: { fill: "#1c4672", bank: "#3f78b0", line: "#2a639b" },
-} as const
-
-const NOT_TUNNEL: ExpressionSpecification = ["!=", ["get", "brunnel"], "tunnel"]
-
-const WATERWAY_WIDTH: ExpressionSpecification = [
-  "interpolate",
-  ["exponential", 1.6],
-  ["zoom"],
-  9,
-  ["match", ["get", "class"], "river", 1.1, "canal", 0.7, 0.35],
-  12,
-  ["match", ["get", "class"], "river", 3, "canal", 1.8, 0.9],
-  15,
-  ["match", ["get", "class"], "river", 9, "canal", 5, 2],
-  18,
-  ["match", ["get", "class"], "river", 30, "canal", 16, 6],
-]
-
-const riverOverlayLayers = (theme: MapTheme): LayerSpecification[] => {
-  const colours = RIVER[theme]
-  return [
-    {
-      id: RIVER_FILL_LAYER_ID,
-      type: "fill",
-      source: "openmaptiles",
-      "source-layer": "water",
-      filter: [
-        "all",
-        ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false],
-        NOT_TUNNEL,
-      ],
-      paint: {
-        "fill-color": colours.fill,
-        "fill-opacity": theme === "dark" ? 0.94 : 0.9,
-        "fill-antialias": true,
-      },
-    },
-    {
-      id: RIVER_BANK_LAYER_ID,
-      type: "line",
-      source: "openmaptiles",
-      "source-layer": "water",
-      minzoom: 11,
-      filter: [
-        "all",
-        ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false],
-        NOT_TUNNEL,
-      ],
-      layout: { "line-join": "round" },
-      paint: {
-        "line-color": colours.bank,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.5, 16, 1.4],
-        "line-opacity": 0.8,
-      },
-    },
-    {
-      id: RIVER_LINE_LAYER_ID,
-      type: "line",
-      source: "openmaptiles",
-      "source-layer": "waterway",
-      filter: [
-        "all",
-        ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false],
-        NOT_TUNNEL,
-      ],
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: {
-        "line-color": colours.line,
-        "line-width": WATERWAY_WIDTH,
-        "line-opacity": 0.95,
-      },
-    },
-  ]
-}
-
 const slotLayer = (id: string): LayerSpecification => ({
   id,
   type: "background",
@@ -186,7 +95,7 @@ const patchLayer = (
   }
 }
 
-const insertOverlaySlots = (style: StyleSpecification, theme: MapTheme) => {
+const insertOverlaySlots = (style: StyleSpecification) => {
   const geometry = style.layers.filter((layer) => layer.type !== "symbol")
   const labels = style.layers.filter((layer) => layer.type === "symbol")
 
@@ -194,7 +103,6 @@ const insertOverlaySlots = (style: StyleSpecification, theme: MapTheme) => {
     ...geometry,
     slotLayer(RAIL_UNDERLAY_SLOT_ID),
     slotLayer(NOISE_OVERLAY_SLOT_ID),
-    ...riverOverlayLayers(theme),
     slotLayer(TRANSIT_OVERLAY_SLOT_ID),
     slotLayer(STATION_OVERLAY_SLOT_ID),
     slotLayer(BASEMAP_LABELS_LAYER_ID),
@@ -432,7 +340,7 @@ const createBasemapStyle = (
       "© OpenStreetMap contributors · © OpenFreeMap"
   }
 
-  insertOverlaySlots(style, theme)
+  insertOverlaySlots(style)
   style.metadata = {
     ...(style.metadata as Record<string, unknown> | undefined),
     [BASEMAP_THEME_METADATA_KEY]: theme,
