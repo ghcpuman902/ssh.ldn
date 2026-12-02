@@ -45,6 +45,7 @@ import {
   type MapSearchBarHandle,
   type MapSearchSelection,
 } from "@/components/map/map-search-bar"
+import { MapCompassControl } from "@/components/map/map-compass-control"
 import { MapHelpControl } from "@/components/map/map-help-control"
 import { MapLayerHelpSheet } from "@/components/map/map-layer-help-sheet"
 import { NoiseLayerControls } from "@/components/map/noise-layer-controls"
@@ -1304,6 +1305,8 @@ export const MapShell = () => {
                 onError={handleGeolocateError}
                 onOutOfMaxBounds={handleGeolocateOutOfMaxBounds}
               />
+              {/* Added last, so it sits on top of the bottom-left stack. */}
+              <MapCompassControl position="bottom-left" />
             </Map>
 
             <MapTimeVeil part={timeSlot.part} />
