@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
       react: { version: "19.2.8" },
     },
   },
+  {
+    rules: {
+      "no-restricted-imports": ["error", { paths: [{ name: "three/nodes", message: "Use three/tsl instead." }] }],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
