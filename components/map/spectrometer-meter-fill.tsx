@@ -1,6 +1,8 @@
 "use client"
 
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
+
+import { usePrefersReducedMotion } from "@/hooks/use-media-query"
 
 import {
   buildSpectrometerFlatFill,
@@ -38,28 +40,18 @@ export const SpectrometerMeterFill = ({
     instant: 0,
     peak: 0,
   })
+  const reduceMotion = usePrefersReducedMotion()
   const levelRef = useRef(level)
-  const colorRef = useRef(color)
   const meterRef = useRef<MeterPair>({ instant: 0, peak: 0 })
-  const reduceMotionRef = useRef(false)
   const lastFrameRef = useRef<number | null>(null)
 
-  levelRef.current = level
-  colorRef.current = color
+  // The animation loop reads the latest level without restarting.
+  useLayoutEffect(() => {
+    levelRef.current = level
+  }, [level])
 
   useEffect(() => {
-    reduceMotionRef.current = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches
-  }, [])
-
-  useEffect(() => {
-    if (!active) {
-      meterRef.current = { instant: 0, peak: 0 }
-      lastFrameRef.current = null
-      setMotionState({ instant: 0, peak: 0 })
-      return
-    }
+    if (!active) return
 
     let frameId = 0
 
@@ -75,7 +67,7 @@ export const SpectrometerMeterFill = ({
         timeSeconds,
         phase,
         deltaSeconds,
-        reduceMotionRef.current
+        reduceMotion
       )
 
       setMotionState({ ...meterRef.current })
@@ -87,8 +79,11 @@ export const SpectrometerMeterFill = ({
     return () => {
       window.cancelAnimationFrame(frameId)
       lastFrameRef.current = null
+      // Start from empty next time the meter turns on.
+      meterRef.current = { instant: 0, peak: 0 }
+      setMotionState({ instant: 0, peak: 0 })
     }
-  }, [active, phase])
+  }, [active, phase, reduceMotion])
 
   if (!active) {
     return null
@@ -124,7 +119,7 @@ export const SpectrometerMeterFill = ({
               geometry.fillBottom,
               geometry
             )}
-            fill={colorRef.current}
+            fill={color}
             opacity={PEAK_OPACITY}
           />
         ) : null}
@@ -135,7 +130,7 @@ export const SpectrometerMeterFill = ({
               geometry.fillBottom,
               geometry
             )}
-            fill={colorRef.current}
+            fill={color}
             opacity={INSTANT_OPACITY}
           />
         ) : null}

@@ -114,16 +114,14 @@ export const MapAnalyseSheet = ({
   const sheetHeight = dragHeight ?? heights[snap]
   const isDragging = dragHeight !== null
 
-  useEffect(() => {
-    if (!open) {
-      setDragHeight(null)
-      return
-    }
-
-    setSnap("half")
+  // Opening or closing drops any drag; opening starts at half height.
+  // Heights are re-measured by the resize effect below.
+  const [prevOpen, setPrevOpen] = useState(open)
+  if (prevOpen !== open) {
+    setPrevOpen(open)
     setDragHeight(null)
-    setHeights(getSnapHeights())
-  }, [open])
+    if (open) setSnap("half")
+  }
 
   useEffect(() => {
     if (!open) return

@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // No links use prefetch={true}, so nothing relied on the legacy full prefetch.
+  partialPrefetching: true,
   outputFileTracingExcludes: {
     "/api/map/defra/**": ["./data/noise/tiles/**"],
   },

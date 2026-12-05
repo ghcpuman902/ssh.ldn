@@ -97,6 +97,35 @@ const stationsOnOsmLines = (
   lines: TubeLineFeatureCollection | null
 ) => (lines && stations ? snapStationsToLines(stations, lines) : stations)
 
+/**
+ * Steps 1 → 5 while `active`, one slot per `staggerMs`; 0 while inactive.
+ * Turning `active` on or off resets the count during render.
+ */
+const useStaggeredSlot = (active: boolean, staggerMs: number) => {
+  const [stagger, setStagger] = useState({ active, slot: active ? 1 : 0 })
+
+  if (stagger.active !== active) {
+    setStagger({ active, slot: active ? 1 : 0 })
+  }
+
+  useEffect(() => {
+    if (!active) return
+
+    const timers = [2, 3, 4, 5].map((slot, index) =>
+      window.setTimeout(
+        () => setStagger({ active: true, slot }),
+        (index + 1) * staggerMs
+      )
+    )
+
+    return () => {
+      for (const timer of timers) window.clearTimeout(timer)
+    }
+  }, [active, staggerMs])
+
+  return stagger.slot
+}
+
 type UseVisualLayerDataOptions = {
   backgroundPrefetch: boolean
   lineUpgrade: boolean
@@ -112,43 +141,8 @@ export const useVisualLayerData = (
   visibility: VisualLayerVisibility,
   { backgroundPrefetch, lineUpgrade }: UseVisualLayerDataOptions
 ): VisualLayerData => {
-  const [previewSlot, setPreviewSlot] = useState(0)
-  const [fullSlot, setFullSlot] = useState(0)
-
-  useEffect(() => {
-    if (!enabled) {
-      setPreviewSlot(0)
-      return
-    }
-
-    setPreviewSlot(1)
-    const timers = [2, 3, 4, 5].map((slot, index) =>
-      window.setTimeout(
-        () => setPreviewSlot(slot),
-        (index + 1) * PREVIEW_STAGGER_MS
-      )
-    )
-
-    return () => {
-      for (const timer of timers) window.clearTimeout(timer)
-    }
-  }, [enabled])
-
-  useEffect(() => {
-    if (!lineUpgrade) {
-      setFullSlot(0)
-      return
-    }
-
-    setFullSlot(1)
-    const timers = [2, 3, 4, 5].map((slot, index) =>
-      window.setTimeout(() => setFullSlot(slot), (index + 1) * FULL_STAGGER_MS)
-    )
-
-    return () => {
-      for (const timer of timers) window.clearTimeout(timer)
-    }
-  }, [lineUpgrade])
+  const previewSlot = useStaggeredSlot(enabled, PREVIEW_STAGGER_MS)
+  const fullSlot = useStaggeredSlot(lineUpgrade, FULL_STAGGER_MS)
 
   const deferOsmCells = enabled && (lineUpgrade || backgroundPrefetch)
 

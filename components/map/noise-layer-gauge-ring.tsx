@@ -1,6 +1,8 @@
 "use client"
 
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
+
+import { usePrefersReducedMotion } from "@/hooks/use-media-query"
 
 import {
   buildSpectrometerFlatFill,
@@ -37,6 +39,12 @@ type MotionState = {
 
 const SIZE = 29
 const GEOMETRY = getSpectrometerGeometry(SIZE)
+const EMPTY_MOTION_STATE: MotionState = {
+  instant: 0,
+  peak: 0,
+  segmentMeters: [],
+  isMulti: false,
+}
 
 export const NoiseLayerGaugeRing = ({
   active,
@@ -47,43 +55,23 @@ export const NoiseLayerGaugeRing = ({
   className,
 }: NoiseLayerGaugeRingProps) => {
   const clipId = useId()
-  const [motionState, setMotionState] = useState<MotionState>({
-    instant: 0,
-    peak: 0,
-    segmentMeters: [],
-    isMulti: false,
-  })
+  const [motionState, setMotionState] =
+    useState<MotionState>(EMPTY_MOTION_STATE)
+  const reduceMotion = usePrefersReducedMotion()
   const levelRef = useRef(level)
   const segmentsRef = useRef(segments)
-  const colorRef = useRef(color)
   const meterRef = useRef<MeterPair>({ instant: 0, peak: 0 })
   const segmentMetersRef = useRef<Map<string, MeterPair>>(new Map())
-  const reduceMotionRef = useRef(false)
   const lastFrameRef = useRef<number | null>(null)
 
-  levelRef.current = level
-  segmentsRef.current = segments
-  colorRef.current = color
+  // The animation loop reads the latest inputs without restarting.
+  useLayoutEffect(() => {
+    levelRef.current = level
+    segmentsRef.current = segments
+  }, [level, segments])
 
   useEffect(() => {
-    reduceMotionRef.current = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches
-  }, [])
-
-  useEffect(() => {
-    if (!active) {
-      meterRef.current = { instant: 0, peak: 0 }
-      segmentMetersRef.current = new Map()
-      lastFrameRef.current = null
-      setMotionState({
-        instant: 0,
-        peak: 0,
-        segmentMeters: [],
-        isMulti: false,
-      })
-      return
-    }
+    if (!active) return
 
     let frameId = 0
 
@@ -92,7 +80,7 @@ export const NoiseLayerGaugeRing = ({
       const deltaSeconds = Math.min(0.05, (now - lastFrame) / 1000)
       lastFrameRef.current = now
       const timeSeconds = now / 1000
-      const staticMode = reduceMotionRef.current
+      const staticMode = reduceMotion
 
       const currentSegments = segmentsRef.current
       const isMulti = Boolean(currentSegments?.some((segment) => segment.value > 0))
@@ -152,8 +140,12 @@ export const NoiseLayerGaugeRing = ({
     return () => {
       window.cancelAnimationFrame(frameId)
       lastFrameRef.current = null
+      // Start from empty next time the ring turns on.
+      meterRef.current = { instant: 0, peak: 0 }
+      segmentMetersRef.current = new Map()
+      setMotionState(EMPTY_MOTION_STATE)
     }
-  }, [active, phase])
+  }, [active, phase, reduceMotion])
 
   if (!active) {
     return null
@@ -278,7 +270,7 @@ export const NoiseLayerGaugeRing = ({
       <g clipPath={`url(#${clipId})`}>
         {isMulti
           ? renderStackedMeters()
-          : renderMeterPair("single", instant, peak, colorRef.current)}
+          : renderMeterPair("single", instant, peak, color)}
       </g>
     </svg>
   )

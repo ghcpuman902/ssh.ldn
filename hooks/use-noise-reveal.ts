@@ -3,6 +3,8 @@
 import { useEffect, useState, type RefObject } from "react"
 import type { MapRef } from "react-map-gl/maplibre"
 
+import { usePrefersReducedMotion } from "@/hooks/use-media-query"
+
 export type NoiseRevealStage = "basemap" | "center" | "spiral" | "complete"
 
 const SPIRAL_HOLD_MS = 700
@@ -23,41 +25,33 @@ export const useNoiseReveal = (
   mapRef: RefObject<MapRef | null>,
   mapReady: boolean
 ): NoiseRevealState => {
-  const [stage, setStage] = useState<NoiseRevealStage>("basemap")
-  const [lineUpgrade, setLineUpgrade] = useState(false)
-  const [rasterFadeMs, setRasterFadeMs] = useState(250)
+  const reduceMotion = usePrefersReducedMotion()
+  const [spiralDone, setSpiralDone] = useState(false)
 
   useEffect(() => {
-    if (!mapReady) return
+    if (!mapReady || reduceMotion || spiralDone) return
+    if (!mapRef.current?.getMap()) return
 
-    const map = mapRef.current?.getMap()
-    if (!map) return
+    const completeTimer = window.setTimeout(
+      () => setSpiralDone(true),
+      SPIRAL_HOLD_MS
+    )
 
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches
+    return () => window.clearTimeout(completeTimer)
+  }, [mapReady, mapRef, reduceMotion, spiralDone])
 
-    if (reduceMotion) {
-      setStage("complete")
-      setLineUpgrade(true)
-      setRasterFadeMs(0)
-      return
-    }
+  // Once complete, the reveal stays complete.
+  const complete = spiralDone || (mapReady && reduceMotion)
+  const stage: NoiseRevealStage = complete
+    ? "complete"
+    : mapReady
+      ? "spiral"
+      : "basemap"
 
-    setStage("spiral")
-
-    let cancelled = false
-    const completeTimer = window.setTimeout(() => {
-      if (cancelled) return
-      setStage("complete")
-      setLineUpgrade(true)
-    }, SPIRAL_HOLD_MS)
-
-    return () => {
-      cancelled = true
-      window.clearTimeout(completeTimer)
-    }
-  }, [mapReady, mapRef])
-
-  return { stage, coverageBounds: undefined, lineUpgrade, rasterFadeMs }
+  return {
+    stage,
+    coverageBounds: undefined,
+    lineUpgrade: complete,
+    rasterFadeMs: mapReady && reduceMotion ? 0 : 250,
+  }
 }

@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
 } from "react"
 import dynamic from "next/dynamic"
@@ -175,6 +176,15 @@ const getShareSearchParams = () =>
     typeof window === "undefined" ? "" : window.location.search
   )
 
+/** The shared link's time slot, else the current one. Client only. */
+const readInitialTimeSlot = () =>
+  typeof window === "undefined"
+    ? DEFAULT_NOISE_TIME_SLOT
+    : (decodeNoiseTimeSlot(getShareSearchParams().get("timeSlot") ?? "") ??
+      getCurrentNoiseTimeSlot())
+
+const subscribeNever = () => () => {}
+
 const replaceShareUrl = (query: string) => {
   if (typeof window === "undefined") return
 
@@ -190,18 +200,25 @@ const replaceShareUrl = (query: string) => {
 
 export const MapShell = () => {
   const isMobile = useIsMobile()
-  const [mounted, setMounted] = useState(false)
+  // False for the server render and hydration, true on the client after.
+  const mounted = useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false
+  )
   const [layerVisibility, setLayerVisibility] = useState(
     readNoiseLayerVisibility
   )
   const [visualLayerVisibility, setVisualLayerVisibility] = useState(
     readVisualLayerVisibility
   )
-  const [timeSlot, setTimeSlot] = useState(DEFAULT_NOISE_TIME_SLOT)
+  // Only the placeholder renders until mounted, so reading the URL here
+  // cannot cause a hydration mismatch.
+  const [timeSlot, setTimeSlot] = useState(readInitialTimeSlot)
   // The Map keeps the style it mounted with; later day/night swaps go through
   // useBasemapLighting so runtime layers survive the diff.
-  const [initialMapTheme, setInitialMapTheme] = useState<MapTheme>(() =>
-    mapThemeForTimeSlot(DEFAULT_NOISE_TIME_SLOT)
+  const [initialMapTheme] = useState<MapTheme>(() =>
+    mapThemeForTimeSlot(timeSlot)
   )
   const [mapReady, setMapReady] = useState(false)
   const [mapHasIdled, setMapHasIdled] = useState(false)
@@ -278,20 +295,12 @@ export const MapShell = () => {
     sampleMode: audioSampleMode,
   })
 
-  useEffect(() => {
-    const initialSlot =
-      decodeNoiseTimeSlot(getShareSearchParams().get("timeSlot") ?? "") ??
-      getCurrentNoiseTimeSlot()
-    setMounted(true)
-    setTimeSlot(initialSlot)
-    setInitialMapTheme(mapThemeForTimeSlot(initialSlot))
-  }, [])
-
   // Phones start with sound on unless the visitor muted it last time.
-  useEffect(() => {
-    if (!isMobile) return
-    setAudioEnabled(!readSoundMuted())
-  }, [isMobile])
+  const [prevIsMobile, setPrevIsMobile] = useState(isMobile)
+  if (prevIsMobile !== isMobile) {
+    setPrevIsMobile(isMobile)
+    if (isMobile) setAudioEnabled(!readSoundMuted())
+  }
 
   useEffect(() => {
     writeNoiseLayerVisibility(layerVisibility)
@@ -699,8 +708,10 @@ export const MapShell = () => {
       ? analyseState.geocode.data.longitude
       : null
 
-  useEffect(() => {
-    if (!mounted || !mapReady || hasHydratedFromUrlRef.current) return
+  // Restores a shared link once the map has loaded. Runs from the map's
+  // onLoad event rather than an effect, since it starts a search.
+  const restoreFromShareUrl = useCallback(() => {
+    if (hasHydratedFromUrlRef.current) return
 
     hasHydratedFromUrlRef.current = true
 
@@ -710,13 +721,7 @@ export const MapShell = () => {
       shareSearchParams.get("lat"),
       shareSearchParams.get("lng")
     )
-    const decodedTimeSlot = decodeNoiseTimeSlot(
-      shareSearchParams.get("timeSlot") ?? ""
-    )
-
-    if (decodedTimeSlot) {
-      setTimeSlot(decodedTimeSlot)
-    }
+    // The shared time slot was already applied when state was created.
 
     const hasShareTarget = Boolean(address || coordinates)
 
@@ -765,7 +770,7 @@ export const MapShell = () => {
         ),
       })
     }
-  }, [handleSearch, mapReady, mounted])
+  }, [handleSearch])
 
   useEffect(() => {
     if (!mounted || !mapReady || !hasHydratedFromUrlRef.current) return
@@ -1313,6 +1318,7 @@ export const MapShell = () => {
                   }
                 }
                 setMapReady(true)
+                restoreFromShareUrl()
                 updateClip()
                 mapRef.current?.resize()
                 applyZoomControlStyles()
