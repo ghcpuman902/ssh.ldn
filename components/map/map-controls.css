@@ -193,14 +193,6 @@
   cursor: pointer !important;
 }
 
-/* Credits sit over live map labels; a tight halo keeps them readable. */
-.map-data-credits {
-  text-shadow:
-    0 0 2px var(--background),
-    0 0 2px var(--background),
-    0 0 4px var(--background);
-}
-
 .map-data-credits-marquee-mask {
   -webkit-mask-image: linear-gradient(
     to right,
@@ -686,21 +678,4 @@
   height: 1px;
   margin: 3px 12px;
   background-color: color-mix(in oklch, var(--foreground) 14%, transparent);
-}
-
-/* ── Backdrop behind the credits strip ────────────────────────────────
-   A blurred pill, the same frosted backing as the other overlay controls.
-   Picked over a grey gradient after testing both, light and dark, at 1440
-   and 390: the gradient smeared across the bottom edge and showed a seam at
-   the rounded corners; the pill stays consistent with the controls. */
-.map-credits-backdrop > footer {
-  padding: 0 0.75rem;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  border-radius: 9999px;
-  border: 0.5px solid color-mix(in oklch, var(--border) 32%, transparent);
-  background-color: color-mix(in oklch, var(--background) 62%, transparent);
-  -webkit-backdrop-filter: blur(32px) saturate(1.6);
-  backdrop-filter: blur(32px) saturate(1.6);
 }

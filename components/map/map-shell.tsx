@@ -1498,7 +1498,9 @@ export const MapShell = () => {
               />
             </div>
 
-            <div className="map-credits-backdrop pointer-events-none absolute inset-x-4 bottom-0 z-20 flex h-4 items-center md:inset-x-5 md:h-5">
+            {/* In the page gutter under the map window (p-4 / md:p-5), so the
+                credits sit on the plain page: no pill, nothing over the map. */}
+            <div className="pointer-events-none absolute inset-x-4 top-full z-20 flex h-4 items-center md:inset-x-5 md:h-5">
               <MapDataCredits />
             </div>
           </div>
