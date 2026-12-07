@@ -804,7 +804,7 @@ const renderPlanningApplication = (application: ScorePlanningApplication) => {
           application.reference ??
           application.description
         }
-        className="relative rounded-xl bg-muted/60 px-3 py-2 pb-7 text-xs"
+        className="borough-logo-corner relative rounded-xl bg-muted/60 px-3 py-2 pb-7 text-xs"
       >
         {cardContent}
       </li>
@@ -818,7 +818,7 @@ const renderPlanningApplication = (application: ScorePlanningApplication) => {
         target="_blank"
         rel="noreferrer"
         aria-label={linkLabel}
-        className="relative block rounded-xl bg-muted/60 px-3 py-2 pb-7 text-xs transition-colors hover:bg-muted"
+        className="borough-logo-corner relative block rounded-xl bg-muted/60 px-3 py-2 pb-7 text-xs transition-colors hover:bg-muted"
       >
         {cardContent}
       </a>
@@ -871,7 +871,11 @@ export const AnalyseHeader = ({
 
   return (
     <div
-      className={cn("relative border-b border-border/60 px-4 py-3", className)}
+      className={cn(
+        "relative border-b border-border/60 px-4 py-3",
+        primaryBorough && "borough-logo-corner",
+        className
+      )}
     >
       {showClose ? (
         <button
