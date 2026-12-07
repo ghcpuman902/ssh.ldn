@@ -17,6 +17,20 @@ export const getMetadataBase = (env: NodeJS.ProcessEnv = process.env) => {
 
 export const SITE_NAME = "ssh-ldn"
 
+/**
+ * Default share image: a static 1200x630 render of central London in the
+ * app's own map (public/og-default.png), served from the CDN with no function
+ * run. It is set through metadata rather than `opengraph-image.tsx`, because
+ * file-based image metadata overrides `generateMetadata`, which would hide the
+ * per-place `/og` card on shared place links.
+ */
+export const SITE_OG_IMAGE = {
+  url: "/og-default.png",
+  width: 1200,
+  height: 630,
+  alt: "ssh-ldn, a London noise map: central London with tube lines and road, rail, aircraft and pub noise.",
+} as const
+
 export const SITE_SHORT_NAME = "ssh-ldn"
 
 export const SITE_TAGLINE =

@@ -14,6 +14,7 @@ import {
   getMetadataBase,
   SITE_KEYWORDS,
   SITE_NAME,
+  SITE_OG_IMAGE,
   SITE_TITLE,
   SITE_URL,
 } from "@/lib/site"
@@ -38,8 +39,9 @@ export const viewport: Viewport = {
 }
 
 // Canonical URLs are set per page; a layout-level canonical would leak onto
-// every child route. The default share image comes from `opengraph-image.tsx`
-// and `twitter-image.tsx`.
+// every child route. The default share image is set here (and on the pages
+// that define their own openGraph) rather than in `opengraph-image.tsx`: a
+// file-based image would override the per-place card from `app/page.tsx`.
 export const metadata: Metadata = {
   title: { default: SITE_TITLE, template: `%s — ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
@@ -66,11 +68,13 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     locale: "en_GB",
     type: "website",
+    images: [SITE_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
+    images: [SITE_OG_IMAGE.url],
   },
 }
 
