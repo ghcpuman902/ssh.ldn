@@ -1431,6 +1431,8 @@ export const MapShell = () => {
               audioEnabled={audioEnabled}
               onClose={closeContextMenu}
               onAnalyse={handleAnalyseHere}
+              onAnalyseCentre={handleUseMapCenter}
+              onAnalyseMyLocation={handleUseCurrentLocation}
               onAudioEnabledChange={handleAudioEnabledChange}
             />
 
