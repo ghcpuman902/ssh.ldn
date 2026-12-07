@@ -311,7 +311,7 @@ export const MapAnalyseSheet = ({
     >
       <div
         className={cn(
-          "pointer-events-auto flex flex-col overflow-hidden overscroll-none rounded-t-4xl border border-border/60 bg-background",
+          "analyse-sheet-surface pointer-events-auto flex flex-col overflow-hidden overscroll-none rounded-t-4xl border border-border/60",
           !isDragging && "transition-[height] duration-300 ease-out"
         )}
         style={{ height: sheetHeight }}
