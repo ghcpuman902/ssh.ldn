@@ -41,6 +41,8 @@ type PointApiBody = {
 
 const MENU_WIDTH = 236
 const EDGE = 8
+/** Clear space between a fingertip and the menu edge, px. */
+const TOUCH_GAP = 20
 /** A touch release right after opening must not hit an item. */
 const ARM_MS = 350
 
@@ -224,8 +226,16 @@ export const MapContextMenu = ({
     const h = el.offsetHeight
     let left = point.x
     let top = point.y
-    if (left + w + EDGE > window.innerWidth) left = point.x - w
-    if (top + h + EDGE > window.innerHeight) top = point.y - h
+    if (point.touch) {
+      // Above the finger, centred on it, so the hand does not cover the
+      // menu; below only when there is no room above.
+      left = point.x - w / 2
+      top = point.y - h - TOUCH_GAP
+      if (top < EDGE) top = point.y + TOUCH_GAP
+    } else {
+      if (left + w + EDGE > window.innerWidth) left = point.x - w
+      if (top + h + EDGE > window.innerHeight) top = point.y - h
+    }
     left = Math.max(EDGE, Math.min(left, window.innerWidth - w - EDGE))
     top = Math.max(EDGE, Math.min(top, window.innerHeight - h - EDGE))
     el.style.left = `${left}px`
