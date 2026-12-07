@@ -1,5 +1,20 @@
 export const SITE_URL = "https://ssh-ldn.app"
 
+/**
+ * Origin that relative metadata URLs (og:image, twitter:image) resolve against.
+ * Preview deploys use their own URL so a shared preview link shows that
+ * deploy's card, not production's. Production, local and anything outside
+ * Vercel fall back to the production origin.
+ */
+export const getMetadataBase = (env: NodeJS.ProcessEnv = process.env) => {
+  if (env.VERCEL_ENV === "preview") {
+    const host = env.VERCEL_BRANCH_URL || env.VERCEL_URL
+    if (host) return new URL(`https://${host}`)
+  }
+
+  return new URL(SITE_URL)
+}
+
 export const SITE_NAME = "ssh-ldn"
 
 export const SITE_SHORT_NAME = "ssh-ldn"

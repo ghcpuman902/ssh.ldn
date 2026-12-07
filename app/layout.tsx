@@ -11,6 +11,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import {
   SITE_DESCRIPTION,
   SITE_GITHUB_URL,
+  getMetadataBase,
   SITE_KEYWORDS,
   SITE_NAME,
   SITE_TITLE,
@@ -42,7 +43,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: { default: SITE_TITLE, template: `%s — ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
-  metadataBase: new URL(SITE_URL),
+  metadataBase: getMetadataBase(),
   applicationName: SITE_NAME,
   keywords: SITE_KEYWORDS,
   category: "utilities",
