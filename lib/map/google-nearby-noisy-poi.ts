@@ -378,11 +378,31 @@ const placeToSummary = ({
   };
 };
 
+/** What the panel shows when the Google venue lookup fails, whatever the cause. */
+export const NEARBY_VENUES_UNAVAILABLE_MESSAGE =
+  "Nearby venues from Google aren't available right now.";
+
+/**
+ * Google refuses the key on this host (typically a preview deploy whose
+ * domain is not on the key's referrer list) or the API is not enabled. That
+ * will not change until reload, so later analyses skip the call.
+ */
+const isKeyRejected = (error: unknown) =>
+  error instanceof Error &&
+  /PERMISSION_DENIED|RefererNotAllowed|referer|not authori[sz]ed|API_KEY|ApiNotActivated|REQUEST_DENIED/i.test(
+    error.message
+  );
+
+let keyRejected = false;
+
 /**
  * Single Google Places Nearby Search call for the noisiest venue types
  * within `NOISY_POI_SEARCH_RADIUS_METERS`, ranked by distance. Returns up to
  * `MAX_RESULTS` venues so the panel can show a scrollable set, not just the
  * closest one.
+ *
+ * Any failure throws an Error carrying NEARBY_VENUES_UNAVAILABLE_MESSAGE, never
+ * Google's raw text (which reads "PERMISSION_DENIED…" on preview hosts).
  */
 export const fetchNearbyNoisyPois = async ({
   latitude,
@@ -394,21 +414,30 @@ export const fetchNearbyNoisyPois = async ({
   if (!hasGooglePlacesClientKey()) {
     return [];
   }
+  if (keyRejected) {
+    throw new Error(NEARBY_VENUES_UNAVAILABLE_MESSAGE);
+  }
 
-  const { Place, SearchNearbyRankPreference } = await loadPlacesLibrary();
-
-  const { places } = await Place.searchNearby({
-    fields: [...NEARBY_FIELDS],
-    includedPrimaryTypes: [...NOISY_PRIMARY_TYPES],
-    language: "en-GB",
-    region: "gb",
-    locationRestriction: {
-      center: { lat: latitude, lng: longitude },
-      radius: NOISY_POI_SEARCH_RADIUS_METERS,
-    },
-    maxResultCount: 10,
-    rankPreference: SearchNearbyRankPreference.DISTANCE,
-  });
+  let places: google.maps.places.Place[];
+  try {
+    const { Place, SearchNearbyRankPreference } = await loadPlacesLibrary();
+    ({ places } = await Place.searchNearby({
+      fields: [...NEARBY_FIELDS],
+      includedPrimaryTypes: [...NOISY_PRIMARY_TYPES],
+      language: "en-GB",
+      region: "gb",
+      locationRestriction: {
+        center: { lat: latitude, lng: longitude },
+        radius: NOISY_POI_SEARCH_RADIUS_METERS,
+      },
+      maxResultCount: 10,
+      rankPreference: SearchNearbyRankPreference.DISTANCE,
+    }));
+  } catch (error) {
+    if (isKeyRejected(error)) keyRejected = true;
+    console.warn("Google nearby venue lookup failed", error);
+    throw new Error(NEARBY_VENUES_UNAVAILABLE_MESSAGE, { cause: error });
+  }
 
   if (!places.length) {
     return [];

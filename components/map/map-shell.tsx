@@ -76,6 +76,7 @@ import { estimateClientNoiseScore } from "@/lib/map/client-noise-score"
 import {
   fetchNearbyNoisyPois,
   getNoisyPoiStyle,
+  NEARBY_VENUES_UNAVAILABLE_MESSAGE,
   type NearbyNoisyPoiSummary,
 } from "@/lib/map/google-nearby-noisy-poi"
 import type { GeocodeResult } from "@/lib/server/geocode-types"
@@ -509,14 +510,13 @@ export const MapShell = () => {
           if (isStale()) return
 
           patchAnalyse({ noisyPois: { status: "done", data: noisyPois } })
-        } catch (error) {
+        } catch {
+          if (isStale()) return
+
           patchAnalyse({
             noisyPois: {
               status: "failed",
-              message:
-                error instanceof Error
-                  ? error.message
-                  : "Nearby venue lookup unavailable",
+              message: NEARBY_VENUES_UNAVAILABLE_MESSAGE,
             },
           })
         }
