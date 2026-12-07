@@ -23,6 +23,7 @@ const nextConfig: NextConfig = {
       "./data/osm-static/rail-lines/**",
       "./data/osm-static/rail-stations/**",
     ],
+    "/og/**": ["./lib/map/share-card-assets/**"],
     "/api/discovery/osm/green-spaces/**": ["./data/osm-static/green-spaces/**"],
   },
   turbopack: {

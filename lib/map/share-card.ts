@@ -1,35 +1,21 @@
 import {
+  decodeNoiseTimeSlot,
   encodeNoiseTimeSlot,
   type NoiseTimeSlot,
 } from "@/lib/map/noise-time"
 
-/** Larger than the default 1200×630 card, still the 1.91:1 ratio platforms keep. */
-export const SHARE_CARD_WIDTH = 1600
-export const SHARE_CARD_HEIGHT = 840
+/** Link-preview card size: the 1.91:1 ratio platforms keep. */
+export const SHARE_CARD_WIDTH = 1200
+export const SHARE_CARD_HEIGHT = 630
 
 /**
- * Interactive search flies to zoom 15. The card steps back to zoom 14 on a
- * wide frame so the pin sits in its neighbourhood instead of a single block.
+ * The card is a static framed London map (the app's own frame and logo, a
+ * prebuilt PNG) in the left 4/7, with the place's details in the right 3/7.
  */
-export const SHARE_CARD_ZOOM = 14
-export const SHARE_CARD_TILE_SIZE = 256
+export const SHARE_CARD_MAP_WIDTH = 686
 
-const PAGE_PADDING = 20
-const FRAME_RADIUS = 40
-
-export const SHARE_MAP_FRAME = {
-  x: PAGE_PADDING,
-  y: PAGE_PADDING,
-  width: SHARE_CARD_WIDTH - PAGE_PADDING * 2,
-  height: SHARE_CARD_HEIGHT - PAGE_PADDING * 2,
-  radius: FRAME_RADIUS,
-} as const
-
-/** Shift the camera down so the pin sits in the map above the caption. */
-export const SHARE_PIN_LIFT = 84
-
-const STREET_WIDTH_WITH_SCORE = 1080
-const STREET_WIDTH_PLAIN = 1340
+/** Width of the address text in the right column, px. */
+const STREET_WIDTH = 430
 const META_TITLE_MAX = 42
 
 const LONDON_BOUNDS = {
@@ -38,8 +24,6 @@ const LONDON_BOUNDS = {
   east: 0.36,
   north: 51.73,
 } as const
-
-const ESRI_TILE = "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas"
 
 export const describeNoiseScore = (score: number) => {
   if (score >= 75) return "ssh has left the chat"
@@ -53,6 +37,8 @@ export type ShareCardInput = {
   latitude: number
   longitude: number
   score?: number
+  /** The time slot the card's readings are for; weekday day when absent. */
+  timeSlot?: NoiseTimeSlot
 }
 
 export type ShareAddressLines = {
@@ -84,22 +70,13 @@ export const parseShareCardSearchParams = (
 
   if (!isWithinShareBounds(latitude, longitude)) return null
 
-  const scoreRaw = readParam(input.score)
-  if (!scoreRaw) {
-    return { address, latitude, longitude }
-  }
+  const timeSlot = decodeNoiseTimeSlot(readParam(input.timeSlot)) ?? undefined
+  const base = { address, latitude, longitude, ...(timeSlot ? { timeSlot } : {}) }
 
-  const score = Number(scoreRaw)
-  if (!Number.isFinite(score)) {
-    return { address, latitude, longitude }
-  }
+  const score = Number(readParam(input.score))
+  if (!readParam(input.score) || !Number.isFinite(score)) return base
 
-  return {
-    address,
-    latitude,
-    longitude,
-    score: Math.max(0, Math.min(100, Math.round(score))),
-  }
+  return { ...base, score: Math.max(0, Math.min(100, Math.round(score))) }
 }
 
 export const buildShareQuery = ({
@@ -124,12 +101,17 @@ export const buildShareQuery = ({
   return params.toString()
 }
 
+/**
+ * The card image URL. The score is left out on purpose: the card does not show
+ * it, and leaving it out lets every share of one place and time slot hit the
+ * same cached image.
+ */
 export const buildShareCardPath = (input: ShareCardInput) => {
   const params = new URLSearchParams()
   params.set("address", input.address)
   params.set("lat", input.latitude.toFixed(6))
   params.set("lng", input.longitude.toFixed(6))
-  if (input.score !== undefined) params.set("score", String(input.score))
+  if (input.timeSlot) params.set("timeSlot", encodeNoiseTimeSlot(input.timeSlot))
   return `/og?${params.toString()}`
 }
 
@@ -242,85 +224,25 @@ export const formatShareDescription = (
 const lineCapacity = (width: number, fontSize: number, lines: number) =>
   Math.floor(width / (fontSize * 0.58)) * lines
 
-export const layoutShareStreet = (street: string, hasScore: boolean) => {
-  const width = hasScore ? STREET_WIDTH_WITH_SCORE : STREET_WIDTH_PLAIN
+export const layoutShareStreet = (street: string) => {
+  const width = STREET_WIDTH
 
   if (street.length <= lineCapacity(width, 44, 1)) {
     return { text: street, fontSize: 44, lineHeight: 50, lines: 1 as const, width }
   }
 
-  if (street.length <= lineCapacity(width, 34, 2)) {
-    return { text: street, fontSize: 34, lineHeight: 40, lines: 2 as const, width }
+  if (street.length <= lineCapacity(width, 38, 2)) {
+    return { text: street, fontSize: 38, lineHeight: 44, lines: 2 as const, width }
   }
 
   return {
-    text: truncateAtWord(street, lineCapacity(width, 30, 2)),
-    fontSize: 30,
-    lineHeight: 36,
-    lines: 2 as const,
+    text: truncateAtWord(street, lineCapacity(width, 32, 3)),
+    fontSize: 32,
+    lineHeight: 38,
+    lines: 3 as const,
     width,
   }
 }
 
 export const layoutSharePlace = (place: string, width: number) =>
-  truncateAtWord(place, lineCapacity(width, 22, 1))
-
-const lngLatToWorld = (longitude: number, latitude: number) => {
-  const clamped = Math.min(85.05112878, Math.max(-85.05112878, latitude))
-  const scale = SHARE_CARD_TILE_SIZE * 2 ** SHARE_CARD_ZOOM
-  const x = ((longitude + 180) / 360) * scale
-  const latRad = (clamped * Math.PI) / 180
-  const y =
-    ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) *
-    scale
-
-  return { x, y }
-}
-
-export type ShareMapTile = {
-  key: string
-  left: number
-  top: number
-  size: number
-  baseUrl: string
-  labelUrl: string
-}
-
-export const layoutShareMap = (latitude: number, longitude: number) => {
-  const { width, height } = SHARE_MAP_FRAME
-  const point = lngLatToWorld(longitude, latitude)
-  const centerX = point.x
-  const centerY = point.y + SHARE_PIN_LIFT
-  const left = centerX - width / 2
-  const top = centerY - height / 2
-  const size = SHARE_CARD_TILE_SIZE
-  const zoom = SHARE_CARD_ZOOM
-  const x0 = Math.floor(left / size)
-  const y0 = Math.floor(top / size)
-  const x1 = Math.floor((left + width - 1) / size)
-  const y1 = Math.floor((top + height - 1) / size)
-  const limit = 2 ** zoom
-  const tiles: ShareMapTile[] = []
-
-  for (let tileX = x0; tileX <= x1; tileX += 1) {
-    for (let tileY = y0; tileY <= y1; tileY += 1) {
-      if (tileX < 0 || tileY < 0 || tileX >= limit || tileY >= limit) continue
-
-      const path = `${zoom}/${tileY}/${tileX}`
-      tiles.push({
-        key: `${tileX}-${tileY}`,
-        left: tileX * size - left,
-        top: tileY * size - top,
-        size,
-        baseUrl: `${ESRI_TILE}/World_Light_Gray_Base/MapServer/tile/${path}`,
-        labelUrl: `${ESRI_TILE}/World_Light_Gray_Reference/MapServer/tile/${path}`,
-      })
-    }
-  }
-
-  return {
-    tiles,
-    pinLeft: point.x - left,
-    pinTop: point.y - top,
-  }
-}
+  truncateAtWord(place, lineCapacity(width, 24, 1))

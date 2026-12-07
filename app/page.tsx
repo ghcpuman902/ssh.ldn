@@ -38,8 +38,8 @@ export const generateMetadata = async ({
   const lines = splitShareAddress(card.address)
   const title = formatShareMetaTitle(lines, card.score)
   const description = formatShareDescription(lines, card.score)
-  const image = buildShareCardPath(card)
   const timeSlot = decodeNoiseTimeSlot(readParam(params.timeSlot)) ?? undefined
+  const image = buildShareCardPath({ ...card, timeSlot })
   const query = buildShareQuery({ ...card, timeSlot })
 
   return {

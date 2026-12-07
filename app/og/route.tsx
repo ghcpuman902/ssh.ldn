@@ -9,6 +9,7 @@ export const GET = async (request: NextRequest) => {
     lat: request.nextUrl.searchParams.get("lat") ?? undefined,
     lng: request.nextUrl.searchParams.get("lng") ?? undefined,
     score: request.nextUrl.searchParams.get("score") ?? undefined,
+    timeSlot: request.nextUrl.searchParams.get("timeSlot") ?? undefined,
   })
 
   if (!card) {
