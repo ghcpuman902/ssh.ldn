@@ -12,6 +12,7 @@ import type {
 import { withTransitGeometryCache } from "@/lib/map/transit-geometry-cache"
 import type { VisualLayerVisibility } from "@/lib/map/visual-layers"
 import { snapStationsToLines } from "@/lib/map/snap-stations-to-lines"
+import { smoothTransitLines } from "@/lib/map/smooth-transit-lines"
 import { isStationSketchLines } from "@/lib/map/transit-sketch"
 import {
   useStaticGeoJson,
@@ -84,10 +85,12 @@ const pickTransitLayer = (
     return { lines: null, stations: null }
   }
 
+  const lines =
+    full?.lines ??
+    (isStationSketchLines(preview?.lines) ? null : (preview?.lines ?? null))
+
   return {
-    lines:
-      full?.lines ??
-      (isStationSketchLines(preview?.lines) ? null : (preview?.lines ?? null)),
+    lines: lines ? smoothTransitLines(lines) : null,
     stations: full?.stations ?? preview?.stations ?? null,
   }
 }
