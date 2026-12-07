@@ -109,6 +109,8 @@
 }
 
 .maplibregl-map .maplibregl-ctrl-group button.maplibregl-ctrl-help svg {
+  position: relative;
+  z-index: 1;
   display: block;
   margin: 0 auto;
 }
