@@ -50,6 +50,12 @@ const LIGHT = {
   majorCasing: "rgb(158,158,164)",
   motorwayCasing: "rgb(148,148,156)",
   majorSubtle: "rgb(170,170,176)",
+  // Positron's water is grey (rgb 194,200,202) on a near-white ground, so the
+  // Thames vanishes when zoomed out. A clear mid blue holds against the land
+  // and still sits quietly under the noise colours.
+  water: "#a3c6e6",
+  waterway: "#a3c6e6",
+  waterLabel: "#356a99",
 } as const
 
 /**
@@ -119,6 +125,16 @@ const insertOverlaySlots = (style: StyleSpecification) => {
 }
 
 const applyLightReadability = (style: StyleSpecification) => {
+  patchLayer(style, "water", { paint: { "fill-color": LIGHT.water } })
+  patchLayer(style, "waterway", { paint: { "line-color": LIGHT.waterway } })
+  for (const id of [
+    "waterway_line_label",
+    "water_name_point_label",
+    "water_name_line_label",
+  ]) {
+    patchLayer(style, id, { paint: { "text-color": LIGHT.waterLabel } })
+  }
+
   patchLayer(style, "highway_major_casing", {
     paint: {
       "line-color": LIGHT.majorCasing,
