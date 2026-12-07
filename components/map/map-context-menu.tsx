@@ -14,7 +14,7 @@ import {
   VolumeX,
 } from "lucide-react"
 
-import { gridLayerPalette } from "@/lib/map/noise-grid-palette"
+import { bandColour, inkOn } from "@/lib/map/noise-band-colour"
 import { fetchLocalLevels } from "@/lib/map/noise-local-levels"
 import {
   bakedLayerName,
@@ -92,19 +92,6 @@ const fetchReadings = async (
         }
       : null,
   }
-}
-
-/** The colour the map paints this band with, or null below the mapped range. */
-const bandColour = (layer: string, band: number): string | null => {
-  if (band <= 0) return null
-  const rgba = gridLayerPalette(layer).subarray(band * 4, band * 4 + 4)
-  if (rgba[3] === 0) return null
-  return `rgb(${rgba[0]} ${rgba[1]} ${rgba[2]})`
-}
-
-const inkOn = (rgb: string) => {
-  const [r, g, b] = rgb.match(/\d+/g)!.map(Number)
-  return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? "#111827" : "#ffffff"
 }
 
 const MenuItem = ({
