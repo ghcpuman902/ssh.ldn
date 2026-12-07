@@ -14,17 +14,50 @@ const GAIN_RAMP_SECONDS = 0.08
 const CHANNEL_GAIN_SILENCE_THRESHOLD = 0.012
 
 /**
- * Safari only treats these as user activation for Web Audio / autoplay.
- * Synthetic map events (movestart, dragstart) do not count.
- * @see https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Best_practices#autoplay_policy
+ * The activation-triggering events (HTML spec): only inside one of these may
+ * Safari start Web Audio or media. `touchstart` is not one, and neither are
+ * synthetic map events (movestart, dragstart). On iOS a `touchend` that ends
+ * a pan or scroll may not count either, so the first plain tap is what
+ * unlocks; listeners stay on until one succeeds.
+ * @see https://html.spec.whatwg.org/multipage/interaction.html#activation-triggering-input-event
  */
 export const SAFARI_AUDIO_UNLOCK_EVENTS = [
-  "touchstart",
+  "pointerup",
   "touchend",
   "click",
   "mousedown",
   "keydown",
 ] as const
+
+/**
+ * True when this event turn may start audio. Browsers without the
+ * UserActivation API get the benefit of the doubt.
+ */
+export const hasTransientUserActivation = () => {
+  if (typeof navigator === "undefined") return false
+  const activation = (
+    navigator as Navigator & { userActivation?: { isActive: boolean } }
+  ).userActivation
+  return activation ? activation.isActive : true
+}
+
+/**
+ * WebKit Audio Session API (Safari 16.4+): "playback" routes Web Audio like
+ * media, so it plays with the ring switch on silent, the job the old silent
+ * <audio> trick did on its own.
+ */
+const preferPlaybackAudioSession = () => {
+  const session = (
+    navigator as Navigator & { audioSession?: { type: string } }
+  ).audioSession
+  if (session && session.type !== "playback") {
+    try {
+      session.type = "playback"
+    } catch {
+      // Read-only or unsupported value: the silent <audio> unlock still runs.
+    }
+  }
+}
 
 /** One-sample WAV so HTMLMediaElement.play() can unlock iOS media in the same gesture. */
 const SILENT_WAV =
@@ -77,6 +110,7 @@ class NoiseAudioEngine {
 
     if (context.state === "running" && this.started) return
 
+    preferPlaybackAudioSession()
     this.playHtmlUnlock()
     this.primeUnlock(context)
     this.startKeepAlive(context)
@@ -190,7 +224,9 @@ class NoiseAudioEngine {
   }
 
   private primeUnlock(context: AudioContext) {
-    if (this.primed) return
+    // Re-prime until the context actually runs: a prime from a gesture
+    // Safari did not count would otherwise use up the only attempt.
+    if (this.primed && context.state === "running") return
 
     const buffer = context.createBuffer(1, 1, context.sampleRate)
     const source = context.createBufferSource()
