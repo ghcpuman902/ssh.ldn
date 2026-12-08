@@ -2,3 +2,4 @@
 alwaysApply: true
 ---
 Use pnpm for package management. Prefer existing semantic Tailwind colours and surrounding typography when designing components. Inspect the branch and working tree before git operations that might affect user work. For parallel or experimental work use a git worktree under `_agent/`, never `git stash`.
+Undo your own edits by editing the file back or with `git revert`, never `git checkout --`, `git restore` or `git reset`. Scratch files go in `_agent/`, never `/tmp`.
