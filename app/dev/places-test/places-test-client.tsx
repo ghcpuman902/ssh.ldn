@@ -30,10 +30,7 @@ export const PlacesAutocompleteTestClient = () => {
   }, [])
 
   useEffect(() => {
-    if (!configured || query.trim().length < 2) {
-      setSuggestions([])
-      return
-    }
+    if (!configured || query.trim().length < 2) return
 
     const timeoutId = window.setTimeout(async () => {
       setIsLoading(true)
@@ -96,7 +93,12 @@ export const PlacesAutocompleteTestClient = () => {
         <input
           type="text"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            const nextQuery = event.target.value
+            setQuery(nextQuery)
+            // Too short to search: clear here rather than in the effect.
+            if (nextQuery.trim().length < 2) setSuggestions([])
+          }}
           placeholder="Try a London address or postcode"
           className="h-11 w-full rounded-xl border border-border/60 px-3 text-sm outline-none focus:border-primary"
         />

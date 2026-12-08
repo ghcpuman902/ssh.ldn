@@ -7,7 +7,9 @@ import {
   SITE_CONTENT_UPDATED,
   SITE_DESCRIPTION,
   SITE_FAQ,
+  formatSiteTitle,
   SITE_NAME,
+  SITE_OG_IMAGE,
   SITE_TAGLINE,
   SITE_URL,
 } from "@/lib/site"
@@ -21,17 +23,19 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   alternates: { canonical: "/about" },
   openGraph: {
-    title: `${TITLE} — ${SITE_NAME}`,
+    title: formatSiteTitle(TITLE),
     description: DESCRIPTION,
     url: `${SITE_URL}/about`,
     siteName: SITE_NAME,
     locale: "en_GB",
     type: "article",
+    images: [SITE_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
-    title: `${TITLE} — ${SITE_NAME}`,
+    title: formatSiteTitle(TITLE),
     description: DESCRIPTION,
+    images: [SITE_OG_IMAGE.url],
   },
 }
 
@@ -42,7 +46,7 @@ const pageJsonLd = {
       "@type": "AboutPage",
       "@id": `${SITE_URL}/about#page`,
       url: `${SITE_URL}/about`,
-      name: `${TITLE} — ${SITE_NAME}`,
+      name: formatSiteTitle(TITLE),
       description: DESCRIPTION,
       inLanguage: "en-GB",
       dateModified: SITE_CONTENT_UPDATED,

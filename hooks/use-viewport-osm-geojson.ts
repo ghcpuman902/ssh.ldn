@@ -1,6 +1,13 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react"
 import type { MapRef } from "react-map-gl/maplibre"
 
 import { LONDON_CENTER } from "@/lib/map/config"
@@ -63,11 +70,12 @@ export const useViewportOsmGeoJson = <T extends FeatureCollection>({
   const processingRef = useRef(false)
   const buildUrlRef = useRef(buildUrl)
   const getFeatureIdRef = useRef(getFeatureId)
-  const mapRefStable = useRef(mapRef)
 
-  buildUrlRef.current = buildUrl
-  getFeatureIdRef.current = getFeatureId
-  mapRefStable.current = mapRef
+  // Keep the latest callbacks without re-subscribing to map events.
+  useLayoutEffect(() => {
+    buildUrlRef.current = buildUrl
+    getFeatureIdRef.current = getFeatureId
+  }, [buildUrl, getFeatureId])
 
   const fetchGridCell = useCallback(async (row: number, col: number) => {
     const key = osmGridCellKey(row, col)
@@ -94,65 +102,62 @@ export const useViewportOsmGeoJson = <T extends FeatureCollection>({
     }
   }, [])
 
+  // Loads the viewport in batches; re-reads the viewport before each batch.
   const loadForViewport = useCallback(async () => {
-    const map = mapRefStable.current.current?.getMap()
-    if (!map || processingRef.current) return
+    for (;;) {
+      const map = mapRef.current?.getMap()
+      if (!map || processingRef.current) return
 
-    const bounds = map.getBounds()
-    const zoom = map.getZoom()
-    const cells = osmGridCellsForViewport({
-      west: bounds.getWest(),
-      south: bounds.getSouth(),
-      east: bounds.getEast(),
-      north: bounds.getNorth(),
-    })
+      const bounds = map.getBounds()
+      const zoom = map.getZoom()
+      const cells = osmGridCellsForViewport({
+        west: bounds.getWest(),
+        south: bounds.getSouth(),
+        east: bounds.getEast(),
+        north: bounds.getNorth(),
+      })
 
-    const center = map.getCenter()
-    const pending = prioritizeOsmGridCells(
-      cells.filter(
-        (cell) => !fetchedKeysRef.current.has(osmGridCellKey(cell.row, cell.col)),
-      ),
-      { latitude: center.lat, longitude: center.lng },
-      LONDON_CENTER,
-    )
-
-    if (pending.length === 0) return
-
-    processingRef.current = true
-    const limit = osmGridFetchLimitForZoom(zoom)
-    const batch = pending.slice(0, limit)
-
-    try {
-      await Promise.all(
-        batch.map((cell) => fetchGridCell(cell.row, cell.col))
+      const center = map.getCenter()
+      const pending = prioritizeOsmGridCells(
+        cells.filter(
+          (cell) => !fetchedKeysRef.current.has(osmGridCellKey(cell.row, cell.col)),
+        ),
+        { latitude: center.lat, longitude: center.lng },
+        LONDON_CENTER,
       )
-    } finally {
-      processingRef.current = false
-    }
 
-    const remaining = pending.length - batch.length
-    if (remaining > 0) {
-      window.setTimeout(() => {
-        void loadForViewport()
-      }, BATCH_GAP_MS)
-    }
-  }, [fetchGridCell])
+      if (pending.length === 0) return
 
-  const loadForViewportRef = useRef(loadForViewport)
-  loadForViewportRef.current = loadForViewport
+      processingRef.current = true
+      const limit = osmGridFetchLimitForZoom(zoom)
+      const batch = pending.slice(0, limit)
+
+      try {
+        await Promise.all(
+          batch.map((cell) => fetchGridCell(cell.row, cell.col))
+        )
+      } finally {
+        processingRef.current = false
+      }
+
+      if (pending.length <= batch.length) return
+      await new Promise((resolve) => window.setTimeout(resolve, BATCH_GAP_MS))
+    }
+  }, [fetchGridCell, mapRef])
 
   useEffect(() => {
     if (!enabled) return
 
-    const map = mapRefStable.current.current?.getMap()
+    const map = mapRef.current?.getMap()
     if (!map) return
 
+    const abortControllers = abortControllersRef.current
     let timeout: ReturnType<typeof setTimeout> | undefined
 
     const scheduleLoad = () => {
       if (timeout) clearTimeout(timeout)
       timeout = setTimeout(() => {
-        void loadForViewportRef.current()
+        void loadForViewport()
       }, DEBOUNCE_MS)
     }
 
@@ -164,12 +169,12 @@ export const useViewportOsmGeoJson = <T extends FeatureCollection>({
       map.off("moveend", scheduleLoad)
       // Abort only when this layer is disabled or the hook unmounts —
       // not on parent re-renders that used to recreate callback identities.
-      for (const controller of abortControllersRef.current) {
+      for (const controller of abortControllers) {
         controller.abort()
       }
-      abortControllersRef.current.clear()
+      abortControllers.clear()
     }
-  }, [enabled])
+  }, [enabled, loadForViewport, mapRef])
 
   return geoJson
 }
@@ -215,22 +220,16 @@ export const useStaticGeoJson = <T>(
   prefetch: boolean,
   priority: FetchPriority = "auto"
 ) => {
-  const [data, setData] = useState<T | null>(
-    () => (staticGeoJsonCache.get(url) as T | undefined) ?? null,
-  )
+  // Keyed by URL so a URL change never shows the previous URL's data.
+  const [loaded, setLoaded] = useState<{ url: string; data: T } | null>(null)
 
   useEffect(() => {
-    if (!prefetch) return
-
-    if (staticGeoJsonCache.has(url)) {
-      setData(staticGeoJsonCache.get(url) as T)
-      return
-    }
+    if (!prefetch || staticGeoJsonCache.has(url)) return
 
     let cancelled = false
 
     void loadStaticGeoJson<T>(url, priority).then((next) => {
-      if (!cancelled && next) setData(next)
+      if (!cancelled && next) setLoaded({ url, data: next })
     })
 
     return () => {
@@ -238,5 +237,6 @@ export const useStaticGeoJson = <T>(
     }
   }, [prefetch, priority, url])
 
-  return data
+  if (loaded?.url === url) return loaded.data
+  return (staticGeoJsonCache.get(url) as T | undefined) ?? null
 }

@@ -17,7 +17,7 @@ import {
 } from "@/lib/map/share-card"
 import { decodeNoiseTimeSlot } from "@/lib/map/noise-time"
 import { TRANSIT_GEOMETRY_CACHE_VERSION } from "@/lib/map/transit-geometry-cache"
-import { SITE_NAME, SITE_URL } from "@/lib/site"
+import { SITE_NAME } from "@/lib/site"
 
 type HomePageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>
@@ -38,8 +38,8 @@ export const generateMetadata = async ({
   const lines = splitShareAddress(card.address)
   const title = formatShareMetaTitle(lines, card.score)
   const description = formatShareDescription(lines, card.score)
-  const image = buildShareCardPath(card)
   const timeSlot = decodeNoiseTimeSlot(readParam(params.timeSlot)) ?? undefined
+  const image = buildShareCardPath({ ...card, timeSlot })
   const query = buildShareQuery({ ...card, timeSlot })
 
   return {
@@ -51,7 +51,8 @@ export const generateMetadata = async ({
     openGraph: {
       title,
       description,
-      url: `${SITE_URL}/?${query}`,
+      // Relative: resolves against metadataBase, so a preview deploy points at itself.
+      url: `/?${query}`,
       siteName: SITE_NAME,
       locale: "en_GB",
       type: "website",

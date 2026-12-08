@@ -66,6 +66,28 @@
   background-color: color-mix(in oklch, var(--foreground) 60%, transparent);
 }
 
+/* Phone analysis sheet: frosted, not solid, so the map stays readable
+   through the scroll area. Denser than the 62% control chrome because the
+   sheet carries body text. Alpha lives on background-color only. */
+.analyse-sheet-surface {
+  background-color: color-mix(in oklch, var(--background) 80%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
+}
+
+/* Council wordmarks are drawn for a white page, so their white parts vanish
+   on the light sheet. A soft neutral grey corner behind the logo (bottom
+   right) gives them an edge without boxing them. Neutral, not tinted, so
+   it never reads as a borough colour; it layers over any background-color. */
+.borough-logo-corner {
+  background-image: radial-gradient(
+    ellipse 9rem 4.5rem at 100% 100%,
+    color-mix(in oklch, oklch(0.6 0 0) 22%, transparent),
+    color-mix(in oklch, oklch(0.6 0 0) 8%, transparent) 55%,
+    transparent
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   .analyse-panel-scrollbar-thumb {
     transition: none;

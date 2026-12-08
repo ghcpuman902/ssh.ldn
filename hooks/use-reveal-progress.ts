@@ -2,22 +2,22 @@
 
 import { useEffect, useState } from "react"
 
+import { usePrefersReducedMotion } from "@/hooks/use-media-query"
+
 const easeOutCubic = (t: number) => 1 - (1 - t) ** 3
 
 export const useRevealProgress = (key: string, durationMs = 900) => {
-  const [progress, setProgress] = useState(0)
+  const reduceMotion = usePrefersReducedMotion()
+  const [reveal, setReveal] = useState({ key, progress: 0 })
+
+  // A new key restarts the reveal; reset during render instead of in the
+  // effect so the stale value never paints.
+  if (reveal.key !== key) {
+    setReveal({ key, progress: 0 })
+  }
 
   useEffect(() => {
-    setProgress(0)
-
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches
-
-    if (reduceMotion) {
-      setProgress(1)
-      return
-    }
+    if (reduceMotion) return
 
     let frameId = 0
     const start = performance.now()
@@ -25,7 +25,7 @@ export const useRevealProgress = (key: string, durationMs = 900) => {
     const tick = (now: number) => {
       const elapsed = now - start
       const raw = Math.min(1, elapsed / durationMs)
-      setProgress(easeOutCubic(raw))
+      setReveal({ key, progress: easeOutCubic(raw) })
 
       if (raw < 1) {
         frameId = requestAnimationFrame(tick)
@@ -34,7 +34,8 @@ export const useRevealProgress = (key: string, durationMs = 900) => {
 
     frameId = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frameId)
-  }, [durationMs, key])
+  }, [durationMs, key, reduceMotion])
 
-  return progress
+  if (reduceMotion) return 1
+  return reveal.key === key ? reveal.progress : 0
 }

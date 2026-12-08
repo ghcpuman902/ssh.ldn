@@ -1,6 +1,35 @@
 export const SITE_URL = "https://ssh-ldn.app"
 
+/**
+ * Origin that relative metadata URLs (og:image, twitter:image) resolve against.
+ * Preview deploys use their own URL so a shared preview link shows that
+ * deploy's card, not production's. Production, local and anything outside
+ * Vercel fall back to the production origin.
+ */
+export const getMetadataBase = (env: NodeJS.ProcessEnv = process.env) => {
+  if (env.VERCEL_ENV === "preview") {
+    const host = env.VERCEL_BRANCH_URL || env.VERCEL_URL
+    if (host) return new URL(`https://${host}`)
+  }
+
+  return new URL(SITE_URL)
+}
+
 export const SITE_NAME = "ssh-ldn"
+
+/**
+ * Default share image: a static 1200x630 render of central London in the
+ * app's own map (public/og-default.png), served from the CDN with no function
+ * run. It is set through metadata rather than `opengraph-image.tsx`, because
+ * file-based image metadata overrides `generateMetadata`, which would hide the
+ * per-place `/og` card on shared place links.
+ */
+export const SITE_OG_IMAGE = {
+  url: "/og-default.png",
+  width: 1200,
+  height: 630,
+  alt: "ssh-ldn, a London noise map: central London with tube lines and road, rail, aircraft and pub noise.",
+} as const
 
 export const SITE_SHORT_NAME = "ssh-ldn"
 
@@ -10,7 +39,12 @@ export const SITE_TAGLINE =
 export const SITE_DESCRIPTION =
   "Search a London address to compare road, rail, aircraft, pub, and club noise across weekday/weekend and day/night before you rent, buy, or visit."
 
-export const SITE_TITLE = `${SITE_NAME} — ${SITE_TAGLINE}`
+/** One emoji, then the brand, a colon, then the page: "🤫 ssh-ldn: <page>". */
+export const SITE_TITLE_PREFIX = `🤫 ${SITE_NAME}: `
+
+export const formatSiteTitle = (page: string) => `${SITE_TITLE_PREFIX}${page}`
+
+export const SITE_TITLE = formatSiteTitle(SITE_TAGLINE)
 
 export const SITE_KEYWORDS = [
   "London noise map",
@@ -28,7 +62,6 @@ export const SITE_GITHUB_URL = "https://github.com/ghcpuman902/ssh.ldn"
 /** Bump when public copy or data changes so sitemap `lastmod` stays honest. */
 export const SITE_CONTENT_UPDATED = "2026-10-09"
 
-export const SITE_LOGO_PATH = "/icon"
 
 /** Shared by the About page, its FAQPage JSON-LD, and llms-full.txt. */
 export const SITE_FAQ = [

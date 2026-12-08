@@ -79,8 +79,6 @@ export const useViewportNightlifeGeoJson = (
   const [hasSettledInitial, setHasSettledInitial] = useState(false)
   const abortControllersRef = useRef(new Set<AbortController>())
   const processingRef = useRef(false)
-  const mapRefStable = useRef(mapRef)
-  mapRefStable.current = mapRef
 
   const fetchGridCell = useCallback(async (row: number, col: number) => {
     const key = osmGridCellKey(row, col)
@@ -102,71 +100,68 @@ export const useViewportNightlifeGeoJson = (
     }
   }, [])
 
+  // Loads the viewport in batches; re-reads the viewport before each batch.
   const loadForViewport = useCallback(async () => {
-    const map = mapRefStable.current.current?.getMap()
-    if (!map || processingRef.current) return
+    for (;;) {
+      const map = mapRef.current?.getMap()
+      if (!map || processingRef.current) return
 
-    const bounds = map.getBounds()
-    const zoom = map.getZoom()
-    const cells = osmGridCellsForViewport({
-      west: bounds.getWest(),
-      south: bounds.getSouth(),
-      east: bounds.getEast(),
-      north: bounds.getNorth(),
-    })
+      const bounds = map.getBounds()
+      const zoom = map.getZoom()
+      const cells = osmGridCellsForViewport({
+        west: bounds.getWest(),
+        south: bounds.getSouth(),
+        east: bounds.getEast(),
+        north: bounds.getNorth(),
+      })
 
-    const center = map.getCenter()
-    const pending = prioritizeOsmGridCells(
-      cells.filter(
-        (cell) => !fetchedKeysRef.current.has(osmGridCellKey(cell.row, cell.col))
-      ),
-      { latitude: center.lat, longitude: center.lng },
-      LONDON_CENTER
-    )
-
-    if (pending.length === 0) {
-      setHasSettledInitial(true)
-      return
-    }
-
-    processingRef.current = true
-    setIsFetching(true)
-    const limit = osmGridFetchLimitForZoom(zoom)
-    const batch = pending.slice(0, limit)
-
-    try {
-      await Promise.all(
-        batch.map((cell) => fetchGridCell(cell.row, cell.col))
+      const center = map.getCenter()
+      const pending = prioritizeOsmGridCells(
+        cells.filter(
+          (cell) => !fetchedKeysRef.current.has(osmGridCellKey(cell.row, cell.col))
+        ),
+        { latitude: center.lat, longitude: center.lng },
+        LONDON_CENTER
       )
-    } finally {
-      processingRef.current = false
-      setIsFetching(false)
-      setHasSettledInitial(true)
-    }
 
-    const remaining = pending.length - batch.length
-    if (remaining > 0) {
-      window.setTimeout(() => {
-        void loadForViewport()
-      }, BATCH_GAP_MS)
-    }
-  }, [fetchGridCell])
+      if (pending.length === 0) {
+        setHasSettledInitial(true)
+        return
+      }
 
-  const loadForViewportRef = useRef(loadForViewport)
-  loadForViewportRef.current = loadForViewport
+      processingRef.current = true
+      setIsFetching(true)
+      const limit = osmGridFetchLimitForZoom(zoom)
+      const batch = pending.slice(0, limit)
+
+      try {
+        await Promise.all(
+          batch.map((cell) => fetchGridCell(cell.row, cell.col))
+        )
+      } finally {
+        processingRef.current = false
+        setIsFetching(false)
+        setHasSettledInitial(true)
+      }
+
+      if (pending.length <= batch.length) return
+      await new Promise((resolve) => window.setTimeout(resolve, BATCH_GAP_MS))
+    }
+  }, [fetchGridCell, mapRef])
 
   useEffect(() => {
     if (!enabled) return
 
-    const map = mapRefStable.current.current?.getMap()
+    const map = mapRef.current?.getMap()
     if (!map) return
 
+    const abortControllers = abortControllersRef.current
     let timeout: ReturnType<typeof setTimeout> | undefined
 
     const scheduleLoad = () => {
       if (timeout) clearTimeout(timeout)
       timeout = setTimeout(() => {
-        void loadForViewportRef.current()
+        void loadForViewport()
       }, DEBOUNCE_MS)
     }
 
@@ -176,12 +171,12 @@ export const useViewportNightlifeGeoJson = (
     return () => {
       if (timeout) clearTimeout(timeout)
       map.off("moveend", scheduleLoad)
-      for (const controller of abortControllersRef.current) {
+      for (const controller of abortControllers) {
         controller.abort()
       }
-      abortControllersRef.current.clear()
+      abortControllers.clear()
     }
-  }, [enabled])
+  }, [enabled, loadForViewport, mapRef])
 
   return { geoJson, isFetching, hasSettledInitial }
 }

@@ -10,7 +10,7 @@ import {
   VISUAL_DATA_CREDITS,
 } from "@/lib/map/data-credits"
 import { DEFRA_TIME_SLOT_NOTE } from "@/lib/map/noise-time"
-import { SITE_NAME, SITE_URL } from "@/lib/site"
+import { formatSiteTitle, SITE_NAME, SITE_OG_IMAGE, SITE_URL } from "@/lib/site"
 
 const DATA_SOURCES_DESCRIPTION =
   "Dataset attributions and licences for the ssh-ldn London noise map: DEFRA Round 4 noise maps, OpenStreetMap, Transport for London and OpenFreeMap."
@@ -20,17 +20,19 @@ export const metadata: Metadata = {
   description: DATA_SOURCES_DESCRIPTION,
   alternates: { canonical: "/data-sources" },
   openGraph: {
-    title: `Data sources — ${SITE_NAME}`,
+    title: formatSiteTitle("Data sources"),
     description: DATA_SOURCES_DESCRIPTION,
     url: `${SITE_URL}/data-sources`,
     siteName: SITE_NAME,
     locale: "en_GB",
     type: "article",
+    images: [SITE_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
-    title: `Data sources — ${SITE_NAME}`,
+    title: formatSiteTitle("Data sources"),
     description: DATA_SOURCES_DESCRIPTION,
+    images: [SITE_OG_IMAGE.url],
   },
 }
 

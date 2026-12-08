@@ -1,6 +1,13 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import { ConversationProvider, useConversation } from "@elevenlabs/react"
 import { Loader2, Mic, MicOff, VolumeX } from "lucide-react"
 
@@ -88,7 +95,10 @@ const VoiceModeButtonInner = ({ context, className }: VoiceModeButtonProps) => {
   const microphoneLevelUpdatedAtRef = useRef(0)
   const micInputMutedRef = useRef(false)
 
-  micInputMutedRef.current = micInputMuted
+  // Callbacks from the mic monitor and the SDK read these refs.
+  useLayoutEffect(() => {
+    micInputMutedRef.current = micInputMuted
+  }, [micInputMuted])
 
   const stopMicrophoneMonitor = useCallback(() => {
     if (microphoneAnimationFrameRef.current !== null) {
@@ -215,7 +225,9 @@ const VoiceModeButtonInner = ({ context, className }: VoiceModeButtonProps) => {
     },
   })
 
-  conversationRef.current = conversation
+  useLayoutEffect(() => {
+    conversationRef.current = conversation
+  }, [conversation])
 
   const isDisabled = !context || sessionState === "connecting"
   const isActive = sessionState === "active"

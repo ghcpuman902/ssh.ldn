@@ -33,7 +33,7 @@ export const ShareAnalyseButton = ({
     address,
     latitude,
     longitude,
-    score,
+    timeSlot,
   })
 
   useEffect(() => {

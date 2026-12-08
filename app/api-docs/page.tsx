@@ -3,7 +3,9 @@ import Link from "next/link"
 
 import {
   SITE_DESCRIPTION,
+  formatSiteTitle,
   SITE_NAME,
+  SITE_OG_IMAGE,
   SITE_TAGLINE,
   SITE_URL,
 } from "@/lib/site"
@@ -16,17 +18,19 @@ export const metadata: Metadata = {
   description: API_DOCS_DESCRIPTION,
   alternates: { canonical: "/api-docs" },
   openGraph: {
-    title: `API docs — ${SITE_NAME}`,
+    title: formatSiteTitle("API docs"),
     description: API_DOCS_DESCRIPTION,
     url: `${SITE_URL}/api-docs`,
     siteName: SITE_NAME,
     locale: "en_GB",
     type: "article",
+    images: [SITE_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
-    title: `API docs — ${SITE_NAME}`,
+    title: formatSiteTitle("API docs"),
     description: API_DOCS_DESCRIPTION,
+    images: [SITE_OG_IMAGE.url],
   },
 }
 

@@ -2,9 +2,19 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
-import { Beer, Car, Crosshair, Plane, TrainFront, Volume2, VolumeX } from "lucide-react"
+import {
+  Beer,
+  Car,
+  Crosshair,
+  Locate,
+  MapPin,
+  Plane,
+  TrainFront,
+  Volume2,
+  VolumeX,
+} from "lucide-react"
 
-import { gridLayerPalette } from "@/lib/map/noise-grid-palette"
+import { bandColour, inkOn } from "@/lib/map/noise-band-colour"
 import { fetchLocalLevels } from "@/lib/map/noise-local-levels"
 import {
   bakedLayerName,
@@ -41,6 +51,8 @@ type PointApiBody = {
 
 const MENU_WIDTH = 236
 const EDGE = 8
+/** Clear space between a fingertip and the menu edge, px. */
+const TOUCH_GAP = 20
 /** A touch release right after opening must not hit an item. */
 const ARM_MS = 350
 
@@ -80,19 +92,6 @@ const fetchReadings = async (
         }
       : null,
   }
-}
-
-/** The colour the map paints this band with, or null below the mapped range. */
-const bandColour = (layer: string, band: number): string | null => {
-  if (band <= 0) return null
-  const rgba = gridLayerPalette(layer).subarray(band * 4, band * 4 + 4)
-  if (rgba[3] === 0) return null
-  return `rgb(${rgba[0]} ${rgba[1]} ${rgba[2]})`
-}
-
-const inkOn = (rgb: string) => {
-  const [r, g, b] = rgb.match(/\d+/g)!.map(Number)
-  return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? "#111827" : "#ffffff"
 }
 
 const MenuItem = ({
@@ -158,6 +157,11 @@ type MapContextMenuProps = {
   audioEnabled: boolean
   onClose: () => void
   onAnalyse: (point: MapContextMenuPoint) => void
+  /** Touch menu only. */
+  onAnalyseCentre: () => void
+  /** Touch menu only: asks for the device location. */
+  onAnalyseMyLocation: () => void
+  /** Right-click menu only: the cursor sound toggle. */
   onAudioEnabledChange: (enabled: boolean) => void
 }
 
@@ -167,6 +171,8 @@ export const MapContextMenu = ({
   audioEnabled,
   onClose,
   onAnalyse,
+  onAnalyseCentre,
+  onAnalyseMyLocation,
   onAudioEnabledChange,
 }: MapContextMenuProps) => {
   const [readings, setReadings] = useState<Readings | null | undefined>(
@@ -224,8 +230,16 @@ export const MapContextMenu = ({
     const h = el.offsetHeight
     let left = point.x
     let top = point.y
-    if (left + w + EDGE > window.innerWidth) left = point.x - w
-    if (top + h + EDGE > window.innerHeight) top = point.y - h
+    if (point.touch) {
+      // Above the finger, centred on it, so the hand does not cover the
+      // menu; below only when there is no room above.
+      left = point.x - w / 2
+      top = point.y - h - TOUCH_GAP
+      if (top < EDGE) top = point.y + TOUCH_GAP
+    } else {
+      if (left + w + EDGE > window.innerWidth) left = point.x - w
+      if (top + h + EDGE > window.innerHeight) top = point.y - h
+    }
     left = Math.max(EDGE, Math.min(left, window.innerWidth - w - EDGE))
     top = Math.max(EDGE, Math.min(top, window.innerHeight - h - EDGE))
     el.style.left = `${left}px`
@@ -252,28 +266,62 @@ export const MapContextMenu = ({
       style={{ left: point.x, top: point.y, width: MENU_WIDTH }}
       onContextMenu={(event) => event.preventDefault()}
     >
-      <MenuItem
-        icon={<Crosshair className="size-[18px]" aria-hidden />}
-        onClick={() => onAnalyse(point)}
-      >
-        Analyse here
-      </MenuItem>
-      <div className="map-context-menu-rule" role="separator" />
-      <MenuItem
-        icon={
-          audioEnabled ? (
-            <VolumeX className="size-[18px]" aria-hidden />
-          ) : (
-            <Volume2 className="size-[18px]" aria-hidden />
-          )
-        }
-        onClick={() => {
-          onAudioEnabledChange(!audioEnabled)
-          onClose()
-        }}
-      >
-        {audioEnabled ? "Mute cursor" : "Unmute cursor"}
-      </MenuItem>
+      {point.touch ? (
+        // Phones: three ways to pick the place, nearest first. The icons
+        // repeat what the map already shows for each: the dropped pin, the
+        // centre crosshair and the locate button. Sound has its own button.
+        <>
+          <MenuItem
+            icon={<MapPin className="size-[18px]" aria-hidden />}
+            onClick={() => onAnalyse(point)}
+          >
+            Analyse this spot
+          </MenuItem>
+          <MenuItem
+            icon={<Crosshair className="size-[18px]" aria-hidden />}
+            onClick={() => {
+              onClose()
+              onAnalyseCentre()
+            }}
+          >
+            Analyse map centre
+          </MenuItem>
+          <MenuItem
+            icon={<Locate className="size-[18px]" aria-hidden />}
+            onClick={() => {
+              onClose()
+              onAnalyseMyLocation()
+            }}
+          >
+            Analyse where I am
+          </MenuItem>
+        </>
+      ) : (
+        <>
+          <MenuItem
+            icon={<Crosshair className="size-[18px]" aria-hidden />}
+            onClick={() => onAnalyse(point)}
+          >
+            Analyse here
+          </MenuItem>
+          <div className="map-context-menu-rule" role="separator" />
+          <MenuItem
+            icon={
+              audioEnabled ? (
+                <VolumeX className="size-[18px]" aria-hidden />
+              ) : (
+                <Volume2 className="size-[18px]" aria-hidden />
+              )
+            }
+            onClick={() => {
+              onAudioEnabledChange(!audioEnabled)
+              onClose()
+            }}
+          >
+            {audioEnabled ? "Mute cursor" : "Unmute cursor"}
+          </MenuItem>
+        </>
+      )}
       <div className="map-context-menu-rule" role="separator" />
       <div className="flex gap-1 px-1 pb-1.5 pt-1" role="group" aria-label="Noise here">
         <ReadingCell
