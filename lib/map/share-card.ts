@@ -3,6 +3,7 @@ import {
   encodeNoiseTimeSlot,
   type NoiseTimeSlot,
 } from "@/lib/map/noise-time"
+import { SITE_TITLE_PREFIX } from "@/lib/site"
 
 /** Link-preview card size: the 1.91:1 ratio platforms keep. */
 export const SHARE_CARD_WIDTH = 1200
@@ -16,7 +17,8 @@ export const SHARE_CARD_MAP_WIDTH = 686
 
 /** Width of the address text in the right column, px. */
 const STREET_WIDTH = 430
-const META_TITLE_MAX = 42
+/** Whole link title, "🤫 ssh-ldn: " included. */
+const META_TITLE_MAX = 48
 
 const LONDON_BOUNDS = {
   west: -0.57,
@@ -180,27 +182,22 @@ export const truncateAtWord = (value: string, max: number) => {
 }
 
 /**
- * Link-preview title. Kept to one short line: street, score when we have it,
- * and the brand only when the street is already short enough not to wrap.
+ * Link-preview title: "🤫 ssh-ldn: <street> · <score>". Kept to one short line,
+ * so a long street is cut at a word and the score is kept when we have it.
  */
 export const formatShareMetaTitle = (
   lines: ShareAddressLines,
   score?: number
 ) => {
   const scoreSuffix = score !== undefined ? ` · ${score}` : ""
-  const brandSuffix = " · ssh-ldn"
-  const withBrandBudget = META_TITLE_MAX - scoreSuffix.length - brandSuffix.length
-  const scoreBudget = META_TITLE_MAX - scoreSuffix.length
+  const streetBudget =
+    META_TITLE_MAX - SITE_TITLE_PREFIX.length - scoreSuffix.length
+  const street =
+    lines.street.length <= streetBudget
+      ? lines.street
+      : truncateAtWord(lines.street, streetBudget)
 
-  if (lines.street.length <= withBrandBudget) {
-    return `${lines.street}${scoreSuffix}${brandSuffix}`
-  }
-
-  if (lines.street.length <= scoreBudget) {
-    return `${lines.street}${scoreSuffix}`
-  }
-
-  return `${truncateAtWord(lines.street, scoreBudget)}${scoreSuffix}`
+  return `${SITE_TITLE_PREFIX}${street}${scoreSuffix}`
 }
 
 export const formatShareDescription = (

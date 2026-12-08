@@ -6,6 +6,7 @@ import {
   type NoiseAudioChannelLevels,
 } from "@/lib/map/noise-audio-map"
 import { MAP_CONFIG } from "@/lib/map/config"
+import { applySiteMediaSession } from "@/lib/site-media-session"
 
 const MAX_MASTER_GAIN = 0.9
 const MIN_ACTIVE_MASTER_GAIN = 0.05
@@ -111,6 +112,7 @@ class NoiseAudioEngine {
     if (context.state === "running" && this.started) return
 
     preferPlaybackAudioSession()
+    applySiteMediaSession()
     this.playHtmlUnlock()
     this.primeUnlock(context)
     this.startKeepAlive(context)

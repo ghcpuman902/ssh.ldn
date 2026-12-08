@@ -3,11 +3,11 @@ import {
   SITE_CONTENT_UPDATED,
   SITE_DESCRIPTION,
   SITE_GITHUB_URL,
-  SITE_LOGO_PATH,
   SITE_NAME,
   SITE_TAGLINE,
   SITE_URL,
 } from "@/lib/site"
+import { SITE_LOGO_PATH } from "@/lib/site-icons"
 
 export const SITE_ORGANIZATION_ID = `${SITE_URL}/#organization`
 export const SITE_WEBSITE_ID = `${SITE_URL}/#website`

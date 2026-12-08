@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next"
 
+import { SITE_APP_ICONS, SITE_MASKABLE_ICON } from "@/lib/site-icons"
 import {
   SITE_DESCRIPTION,
   SITE_NAME,
@@ -21,16 +22,8 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "en-GB",
     categories: ["utilities", "maps"],
     icons: [
-      {
-        src: "/icon",
-        sizes: "32x32",
-        type: "image/png",
-      },
-      {
-        src: "/apple-icon",
-        sizes: "180x180",
-        type: "image/png",
-      },
+      ...SITE_APP_ICONS.map((icon) => ({ ...icon, purpose: "any" as const })),
+      { ...SITE_MASKABLE_ICON, purpose: "maskable" as const },
     ],
   }
 }
