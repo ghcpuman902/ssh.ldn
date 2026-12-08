@@ -7,17 +7,19 @@
     "dev": "next dev --port 3999",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "eslint && node scripts/check-globals-css.mjs",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"lib/**/*.test.mjs\"",
+    "test": "node --test \"lib/**/*.test.mjs\" \"eslint-house-pack/*.test.mjs\"",
     "download-noise-tiles": "node scripts/download-noise-tiles.mjs",
     "generate-poi-density": "node scripts/generate-poi-density-tiles.mjs",
     "create-speech-engine": "node scripts/create-speech-engine.mjs",
     "update-speech-engine": "node scripts/update-speech-engine.mjs",
     "snapshot-transit": "node scripts/snapshot-transit-geometry.mjs",
     "snapshot-osm-cells": "node scripts/snapshot-osm-map-cells.mjs",
-    "audit-osm-rail": "node scripts/audit-osm-rail-duplicates.mjs"
+    "audit-osm-rail": "node scripts/audit-osm-rail-duplicates.mjs",
+    "lint:house-baseline": "node eslint-house-pack/baseline.mjs .",
+    "check:globals-css": "node scripts/check-globals-css.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.5",

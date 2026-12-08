@@ -1,0 +1,58 @@
+{
+  "app/data-sources/page.tsx": {
+    "house/no-dash-in-copy": {
+      "count": 1
+    }
+  },
+  "app/dev/places-test/page.tsx": {
+    "house/no-dash-in-copy": {
+      "count": 1
+    }
+  },
+  "app/dev/places-test/places-test-client.tsx": {
+    "house/no-placeholder-text": {
+      "count": 1
+    },
+    "house/min-input-font-size": {
+      "count": 1
+    }
+  },
+  "components/home-summary.tsx": {
+    "house/no-dash-in-copy": {
+      "count": 1
+    }
+  },
+  "components/map/map-analyse-panel.tsx": {
+    "house/no-eyebrow-caps": {
+      "count": 1
+    }
+  },
+  "components/map/map-data-credits.tsx": {
+    "house/no-dash-in-copy": {
+      "count": 2
+    }
+  },
+  "components/map/map-search-bar.tsx": {
+    "house/no-placeholder-text": {
+      "count": 1
+    },
+    "house/min-input-font-size": {
+      "count": 1
+    }
+  },
+  "components/ui/input.tsx": {
+    "house/min-input-font-size": {
+      "count": 1
+    }
+  },
+  "components/ui/native-select.tsx": {
+    "house/min-input-font-size": {
+      "count": 1
+    }
+  },
+  "components/ui/textarea.tsx": {
+    "house/min-input-font-size": {
+      "count": 1
+    }
+  }
+}
