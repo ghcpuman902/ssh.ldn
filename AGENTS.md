@@ -11,3 +11,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Noise data
 
 Before touching DEFRA noise tiles, `/api/noise/point`, the report tab or map loading, read `doc/noise-data/DESIGN.md`. Its principles are fixed: treat bug reports as implementation detail, not a reason to change a principle, and log them in `doc/noise-data/COMPLAINTS.md`.
+
+Undo your own edits by editing the file back or with `git revert`, never `git checkout --`, `git restore` or `git reset`. Scratch files go in `_agent/`, never `/tmp`.
