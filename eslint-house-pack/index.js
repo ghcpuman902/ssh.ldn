@@ -78,6 +78,8 @@ const rawRules = {
   "no-adhoc-page-width": r.noAdhocPageWidth,
   "no-blur-scrim": r.noBlurScrim,
   "no-dash-in-copy": r.noDashInCopy,
+  "no-stroke-opacity": r.noStrokeOpacity,
+  "svg-stroke-token": r.svgStrokeToken,
 }
 
 export const plugin = {
@@ -99,6 +101,8 @@ export const houseUi = [
       "house/min-input-font-size": "error",
       "house/no-placeholder-text": "error",
       "house/no-dash-in-copy": "error",
+      "house/no-stroke-opacity": "error",
+      "house/svg-stroke-token": "error",
     },
   },
 ]

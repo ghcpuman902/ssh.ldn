@@ -469,3 +469,203 @@ export const noDashInCopy = {
     }
   },
 }
+
+/* ------------------------------------------------------------------ */
+/* 11. Fade an SVG as one piece, never its stroke alone                */
+/* ------------------------------------------------------------------ */
+
+const ALPHA_HEX = /#(?:[0-9a-f]{4}|[0-9a-f]{8})(?![0-9a-f])/i
+const ALPHA_LEGACY_FN = /\b(?:rgba|hsla)\(\s*[^)]*\)/gi
+const ALPHA_SLASH_FN = /\b(?:rgb|hsl|hwb|lab|lch|oklab|oklch|color)\([^)]*\/\s*([\d.]+)(%?)\s*\)/gi
+
+/** True when a colour string carries an alpha channel below 1. */
+function hasAlphaColour(text) {
+  if (ALPHA_HEX.test(text)) return true
+  if (/color-mix\([^)]*transparent/i.test(text)) return true
+  for (const m of text.matchAll(ALPHA_LEGACY_FN)) {
+    const alpha = m[0].replace(/\)$/, "").split(/[,\s/]+/).filter(Boolean).pop()
+    if (alpha !== "1" && alpha !== "100%") return true
+  }
+  for (const m of text.matchAll(ALPHA_SLASH_FN)) {
+    const n = Number(m[1])
+    if (!(m[2] ? n >= 100 : n >= 1)) return true
+  }
+  return false
+}
+
+function attrName(node) {
+  if (node.name.type === "JSXIdentifier") return node.name.name
+  if (node.name.type === "JSXNamespacedName") return `${node.name.namespace.name}:${node.name.name.name}`
+  return null
+}
+
+function propKey(p) {
+  if (p.type !== "Property" || p.computed) return null
+  return p.key.type === "Identifier" ? p.key.name : p.key.type === "Literal" ? String(p.key.value) : null
+}
+
+const STROKE_OPACITY_NAMES = new Set(["strokeOpacity", "stroke-opacity"])
+
+/** Which part of a stroke Tailwind token fades the stroke on its own, or null. */
+function strokeFadeToken(token) {
+  const t = token.replace(/^-/, "")
+  if (/^stroke-opacity-/.test(t) || /^\[stroke-opacity:/.test(t)) return t
+  if (/^\[stroke:/.test(t) && hasAlphaColour(t.replace(/_/g, " "))) return t
+  if (!t.startsWith("stroke-")) return null
+  let depth = 0
+  let slash = -1
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] === "[" || t[i] === "(") depth++
+    else if (t[i] === "]" || t[i] === ")") depth--
+    else if (t[i] === "/" && depth === 0) slash = i
+  }
+  if (slash > 0) {
+    const mod = t.slice(slash + 1).replace(/^\[|\]$/g, "")
+    return mod === "100" || mod === "1" ? null : t
+  }
+  const m = /^stroke-\[(.+)\]$/.exec(t)
+  if (m && hasAlphaColour(m[1].replace(/_/g, " "))) return t
+  return null
+}
+
+const strokeFadeBase = classTokenRule({
+  description: "Fade an SVG as a whole, never by lowering the opacity of its stroke alone",
+  messages: {
+    fade:
+      "`{{token}}` fades the stroke on its own. Where two strokes overlap (the corners of an arrow, a crossing line) " +
+      "the join shows through, and it looks broken. Fix: keep the stroke fully opaque and put the opacity on the whole " +
+      "`<svg>` or on a wrapping `<g>` (for example `className=\"opacity-60\"` or `opacity={0.6}`), so the shape fades as one piece.",
+  },
+  check: (set, tokens = [...set]) => {
+    const hit = tokens.map(strokeFadeToken).find(Boolean)
+    return hit ? [{ messageId: "fade", data: { token: hit } }] : []
+  },
+})
+
+/** @type {Rule} */
+export const noStrokeOpacity = {
+  ...strokeFadeBase,
+  create(context) {
+    const visitors = strokeFadeBase.create(context)
+    const fade = (node, token) => context.report({ node, messageId: "fade", data: { token } })
+    const isOpaque = (valueNode) => {
+      const v = valueNode && valueNode.type === "JSXExpressionContainer" ? valueNode.expression : valueNode
+      return Boolean(v && v.type === "Literal" && (v.value === 1 || v.value === "1"))
+    }
+    return {
+      ...visitors,
+      JSXAttribute(node) {
+        const name = attrName(node)
+        if (!name) return
+        if (STROKE_OPACITY_NAMES.has(name)) {
+          if (!isOpaque(node.value)) fade(node, name)
+          return
+        }
+        if (name === "stroke" && node.value && collectStrings(node.value).some(hasAlphaColour)) {
+          fade(node, "stroke with an alpha colour")
+        }
+      },
+      Property(node) {
+        const key = propKey(node)
+        if (!key) return
+        if (STROKE_OPACITY_NAMES.has(key)) {
+          if (!(node.value.type === "Literal" && (node.value.value === 1 || node.value.value === "1"))) fade(node, key)
+          return
+        }
+        if (key === "stroke" && collectStrings(node.value).some(hasAlphaColour)) {
+          fade(node, "stroke with an alpha colour")
+        }
+      },
+    }
+  },
+}
+
+/* ------------------------------------------------------------------ */
+/* 12. SVG stroke widths come from a token, not a loose number          */
+/* ------------------------------------------------------------------ */
+
+/** True when an expression is a plain number (or numeric string), possibly in a ternary or sum. */
+function isLooseNumber(node) {
+  if (!node) return false
+  switch (node.type) {
+    case "Literal":
+      if (typeof node.value === "number") return node.value !== 0
+      return typeof node.value === "string" && /^\s*\d*\.?\d+(px)?\s*$/.test(node.value) && parseFloat(node.value) !== 0
+    case "TemplateLiteral":
+      return node.expressions.length === 0 && isLooseNumber({ type: "Literal", value: node.quasis[0]?.value.cooked ?? "" })
+    case "UnaryExpression":
+      return isLooseNumber(node.argument)
+    case "BinaryExpression":
+      return isLooseNumber(node.left) && isLooseNumber(node.right)
+    case "ConditionalExpression":
+      return isLooseNumber(node.consequent) || isLooseNumber(node.alternate)
+    case "LogicalExpression":
+      return isLooseNumber(node.right)
+    case "JSXExpressionContainer":
+      return isLooseNumber(node.expression)
+    default:
+      return false
+  }
+}
+
+function sourceOf(context, node) {
+  return context.sourceCode.getText(node).replace(/^\{|\}$/g, "").slice(0, 40)
+}
+
+function widthToken(token) {
+  const t = token.replace(/^-/, "")
+  if (/^stroke-[1-9]\d*(\.\d+)?$/.test(t)) return t
+  if (/^stroke-\[(?:length:)?\d*\.?\d+(px)?\]$/.test(t) && !/^stroke-\[(?:length:)?0+(px)?\]$/.test(t)) return t
+  return null
+}
+
+const strokeTokenBase = classTokenRule({
+  description: "Tailwind stroke widths come from the shared stroke token",
+  messages: {
+    width:
+      "`{{token}}` is a loose stroke width. Strokes next to borders and hairline rules must look like the same weight. " +
+      "Fix: use the shared stroke token (`stroke-[var(--stroke-width)]`, the width the borders use), " +
+      "or a named stroke constant when the shape is deliberately heavier. If an arrow sits next to a rule, give both the same width.",
+  },
+  check: (set, tokens = [...set]) => {
+    const hit = tokens.map(widthToken).find(Boolean)
+    return hit ? [{ messageId: "width", data: { token: hit } }] : []
+  },
+})
+
+/** @type {Rule} */
+export const svgStrokeToken = {
+  ...strokeTokenBase,
+  meta: {
+    ...strokeTokenBase.meta,
+    messages: {
+      ...strokeTokenBase.meta.messages,
+      attr:
+        "`strokeWidth{{value}}` is a loose number. Strokes next to borders and hairline rules must look like the same weight. " +
+        "Fix: use the shared stroke token (`strokeWidth=\"var(--stroke-width)\"`, the width the borders use), " +
+        "or a named stroke constant when the shape is deliberately heavier. If an arrow sits next to a rule, give both the same width.",
+    },
+  },
+  create(context) {
+    const visitors = strokeTokenBase.create(context)
+    return {
+      ...visitors,
+      JSXAttribute(node) {
+        const name = attrName(node)
+        if (name !== "strokeWidth" && name !== "stroke-width") return
+        if (isLooseNumber(node.value)) {
+          context.report({ node, messageId: "attr", data: { value: `=${sourceOf(context, node.value)}` } })
+        }
+      },
+      Property(node) {
+        if (propKey(node) !== "strokeWidth" || !isLooseNumber(node.value)) return
+        const obj = node.parent
+        const container = obj && obj.parent
+        const attr = container && container.parent
+        const inStyle =
+          container && container.type === "JSXExpressionContainer" && attr && attr.type === "JSXAttribute" && attrName(attr) === "style"
+        if (inStyle) context.report({ node, messageId: "attr", data: { value: `: ${sourceOf(context, node.value)}` } })
+      },
+    }
+  },
+}

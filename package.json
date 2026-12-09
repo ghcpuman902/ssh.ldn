@@ -19,7 +19,10 @@
     "snapshot-osm-cells": "node scripts/snapshot-osm-map-cells.mjs",
     "audit-osm-rail": "node scripts/audit-osm-rail-duplicates.mjs",
     "lint:house-baseline": "node eslint-house-pack/baseline.mjs .",
-    "check:globals-css": "node scripts/check-globals-css.mjs"
+    "check:globals-css": "node scripts/check-globals-css.mjs",
+    "mutate": "stryker run",
+    "knip": "node scripts/knip-check.mjs",
+    "knip:baseline": "node scripts/knip-check.mjs --update"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.5",
@@ -67,6 +70,7 @@
     "livekit-client": "2.16.1"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "^10.1.1",
     "@tailwindcss/postcss": "^4",
     "@types/google.maps": "^3.65.2",
     "@types/node": "^20",
@@ -75,6 +79,7 @@
     "@types/ws": "^8.18.1",
     "eslint": "10.9.0",
     "eslint-config-next": "16.4.6",
+    "knip": "^6.53.0",
     "prettier": "^3.8.3",
     "prettier-plugin-tailwindcss": "^0.8.0",
     "tailwindcss": "^4",

@@ -40,6 +40,11 @@
       "count": 1
     }
   },
+  "components/ui/chart.tsx": {
+    "house/no-stroke-opacity": {
+      "count": 1
+    }
+  },
   "components/ui/input.tsx": {
     "house/min-input-font-size": {
       "count": 1
@@ -52,6 +57,11 @@
   },
   "components/ui/textarea.tsx": {
     "house/min-input-font-size": {
+      "count": 1
+    }
+  },
+  "lib/map/share-card-image.tsx": {
+    "house/svg-stroke-token": {
       "count": 1
     }
   }

@@ -157,3 +157,72 @@ run(
     bad(`const a = <img alt="A street — at night" />`),
   ]
 )
+
+run(
+  "no-stroke-opacity",
+  [
+    `const a = <svg opacity={0.6}><path d="M0 0" stroke="currentColor" /></svg>`,
+    `const a = <g className="opacity-60"><path stroke="#fff" /></g>`,
+    `const a = <path stroke="#ffffff" />`,
+    `const a = <path stroke="#fff" strokeOpacity={1} />`,
+    `const a = <path stroke="transparent" />`,
+    `const a = <path stroke="rgb(0 0 0)" />`,
+    `const a = <path stroke="rgba(0, 0, 0, 1)" />`,
+    `const a = <path className="stroke-foreground stroke-border" />`,
+    `const a = <path className="stroke-foreground/100" />`,
+    `const a = <path className="stroke-[#ffffff] stroke-2" />`,
+    `const s = { stroke: "currentColor" }`,
+  ],
+  [
+    bad(`const a = <path stroke="currentColor" strokeOpacity={0.5} />`),
+    bad(`const a = <path strokeOpacity="0.4" />`),
+    bad(`const a = <path stroke-opacity="0.4" />`),
+    bad(`const a = <path stroke="rgba(0,0,0,0.5)" />`),
+    bad(`const a = <path stroke="hsla(10 20% 30% / 0.5)" />`),
+    bad(`const a = <path stroke="rgb(0 0 0 / 50%)" />`),
+    bad(`const a = <path stroke="#ffffff80" />`),
+    bad(`const a = <path stroke="#fff8" />`),
+    bad(`const a = <path stroke={dark ? "#fff" : "rgba(255,255,255,.4)"} />`),
+    bad(`const a = <ArrowRight className="stroke-foreground/45" />`),
+    bad(`const a = <path className="stroke-foreground/[0.07]" />`),
+    bad(`const a = <path className="md:${"stroke-" + "border/50"}" />`),
+    bad(`const a = <path className="stroke-[#ffffff80]" />`),
+    bad(`const a = <path className="stroke-[rgba(0,0,0,0.5)]" />`),
+    bad(`const a = <path className="stroke-opacity-50" />`),
+    bad(`const a = <path className="[stroke-opacity:0.5]" />`),
+    bad(`const a = <path style={{ strokeOpacity: 0.5 }} />`),
+    bad(`const a = <path style={{ stroke: "rgba(0,0,0,.5)" }} />`),
+    bad(`const a = <path className={cn("w-4", cond && "stroke-foreground/35")} />`),
+  ]
+)
+
+run(
+  "svg-stroke-token",
+  [
+    `const a = <path strokeWidth="var(--stroke-width)" />`,
+    `const a = <path strokeWidth={STROKE_WIDTH} />`,
+    `const a = <path strokeWidth={strokeWidth} />`,
+    `const a = <path strokeWidth={tokens.hairline * 2} />`,
+    `const a = <path strokeWidth={0} />`,
+    `const a = <path strokeWidth="inherit" />`,
+    `const a = <path className="stroke-[var(--stroke-width)]" />`,
+    `const a = <path className="stroke-foreground stroke-0" />`,
+    `const a = <path className="stroke-[#fff]" />`,
+    `const s = { strokeWidth: 3 }`,
+    `const a = <div style={{ strokeWidth: HAIRLINE }} />`,
+  ],
+  [
+    bad(`const a = <path strokeWidth={2} />`),
+    bad(`const a = <path strokeWidth="1.5" />`),
+    bad(`const a = <path stroke-width="2" />`),
+    bad(`const a = <ArrowRight strokeWidth={1.75} />`),
+    bad(`const a = <path strokeWidth={active ? 2 : STROKE} />`),
+    bad(`const a = <path strokeWidth={width ?? 3} />`),
+    bad(`const a = <path strokeWidth={1 + 1} />`),
+    bad(`const a = <path className="stroke-2" />`),
+    bad(`const a = <path className="md:${"stroke-" + "3"} stroke-foreground" />`),
+    bad(`const a = <path className="stroke-[2.5]" />`),
+    bad(`const a = <path className="stroke-[1.25px]" />`),
+    bad(`const a = <path style={{ strokeWidth: 2 }} />`),
+  ]
+)

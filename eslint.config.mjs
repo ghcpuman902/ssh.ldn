@@ -31,6 +31,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Stryker sandbox and report (pnpm mutate).
+    ".stryker-tmp/**",
+    "reports/**",
   ]),
 ]);
 

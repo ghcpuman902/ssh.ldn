@@ -45,3 +45,7 @@ next-env.d.ts
 # cached Overpass GeoJSON (auto-regenerates on demand)
 /data/osm-cache/
 .vercel
+
+# Stryker (pnpm mutate)
+.stryker-tmp/
+reports/mutation/
