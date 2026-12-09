@@ -172,6 +172,8 @@ run(
     `const a = <path className="stroke-foreground/100" />`,
     `const a = <path className="stroke-[#ffffff] stroke-2" />`,
     `const s = { stroke: "currentColor" }`,
+    `const line = new google.maps.Polyline({ strokeColor: "#fff", strokeOpacity: 0.5 })`,
+    `const s = { strokeOpacity: 0.5 }`,
   ],
   [
     bad(`const a = <path stroke="currentColor" strokeOpacity={0.5} />`),

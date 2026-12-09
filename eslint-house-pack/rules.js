@@ -568,6 +568,13 @@ export const noStrokeOpacity = {
       Property(node) {
         const key = propKey(node)
         if (!key) return
+        // Only objects passed as a JSX `style` prop are SVG/DOM styles. Other objects, such
+        // as Google Maps polyline options, are not SVG and cannot be faded as a group.
+        const container = node.parent && node.parent.parent
+        const attr = container && container.parent
+        const inStyle =
+          container && container.type === "JSXExpressionContainer" && attr && attr.type === "JSXAttribute" && attrName(attr) === "style"
+        if (!inStyle) return
         if (STROKE_OPACITY_NAMES.has(key)) {
           if (!(node.value.type === "Literal" && (node.value.value === 1 || node.value.value === "1"))) fade(node, key)
           return

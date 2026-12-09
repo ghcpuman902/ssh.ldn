@@ -15,6 +15,7 @@ import {
   type ShareCardInput,
 } from "@/lib/map/share-card"
 import { readShareReadings, type ShareReading } from "@/lib/map/share-card-readings"
+import { STROKE } from "@/lib/stroke"
 import { SITE_URL } from "@/lib/site"
 
 const ASSETS = path.join(process.cwd(), "lib", "map", "share-card-assets")
@@ -87,7 +88,7 @@ const ReadingCell = ({ reading, kind }: { reading: ShareReading | null; kind: ke
   const value = !reading ? "–" : reading.db !== null ? String(Math.round(reading.db)) : "0"
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1 }}>
-      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke={INK} strokeWidth={STROKE.regular} strokeLinecap="round" strokeLinejoin="round">
         {ICONS[kind].map((d) => (
           <path key={d} d={d} />
         ))}
