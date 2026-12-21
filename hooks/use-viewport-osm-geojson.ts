@@ -224,10 +224,14 @@ export const useStaticGeoJson = <T>(
   const [loaded, setLoaded] = useState<{ url: string; data: T } | null>(null)
 
   useEffect(() => {
-    if (!prefetch || staticGeoJsonCache.has(url)) return
+    if (!prefetch) return
 
     let cancelled = false
 
+    // Always resolve through the loader, even when the cache already holds
+    // the URL: the cache can fill between this render and this effect (or
+    // while an earlier run was cancelled), and only a state update makes the
+    // render that reads the cache happen.
     void loadStaticGeoJson<T>(url, priority).then((next) => {
       if (!cancelled && next) setLoaded({ url, data: next })
     })
